@@ -1,0 +1,62 @@
+<!doctype html>
+<html>
+<head><meta charset="utf-8"><title>ExamScribe — single-book exporter</title></head>
+<body style="font-family:monospace;background:#111;color:#eee;padding:16px">
+<h2>Scrape one book → (optionally) import into IndexedDB</h2>
+<p style="color:#9aa7bd">
+  Usage: <code>test-book.html?book=sy|cc|cy&amp;import=1&amp;export=1</code><br>
+  • <code>export=1</code> — POST the full book JSON to /results-lines (saved to tools/results-lines.txt).<br>
+  • <code>import=1</code> — save the book into IndexedDB (dev fingerprint: name + size 0) so
+  index.html / quiz.html can use it without a file dialog.
+</p>
+<pre id="out" style="white-space:pre-wrap"></pre>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script type="module">
+import { scrapePdf } from './js/scraper.js';
+import { saveBank } from './js/store.js';
+pdfjsLib.GlobalWorkerOptions.workerSrc =
+  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const out = document.getElementById('out');
+const params = new URLSearchParams(location.search);
+const books = {
+  sy: 'Example PDFs/David Seidl - CompTIA Security+ Practice Tests_ Exam SY0-701 (2024, Sybex).pdf',
+  cc: 'Example PDFs/Jon Buhagiar - CCNA® Certification Practice Tests (2020, Sybex).pdf',
+  cy: 'Example PDFs/Mike Chapple, David Seidl - CompTIA CySA+ Practice Tests_ Exam CS0-003 (2023, Sybex).pdf',
+};
+const path = books[(params.get('book') || 'sy').toLowerCase()];
+if (!path) { out.textContent = 'unknown book key'; throw new Error('bad book'); }
+
+out.textContent = `fetching ${path}…`;
+let res = null, buf = null;
+for (const url of [encodeURI(path), encodeURI('../' + path), encodeURI('/' + path)]) {
+  try {
+    const r = await fetch(url);
+    if (r.ok) { res = r; buf = await r.arrayBuffer(); break; }
+  } catch { /* try next */ }
+}
+if (!buf) { out.textContent += `\nfetch failed: ${res ? res.status : 'not found'}`; throw new Error('fetch'); }
+out.textContent += `\nscraping (${(buf.byteLength / 1e6).toFixed(1)} MB)…`;
+const book = await scrapePdf(buf, p => { out.textContent = `scraping… page ${p.page}/${p.totalPages}`; });
+out.textContent += `\nstats: ${JSON.stringify(book.stats)}`;
+
+if (params.get('export') === '1') {
+  try {
+    await fetch('/results-lines', { method: 'POST', body: JSON.stringify(book) });
+    out.textContent += '\nfull book POSTed to /results-lines (tools/results-lines.txt)';
+  } catch (e) { out.textContent += `\nexport failed: ${e.message}`; }
+}
+
+if (params.get('import') === '1') {
+  try {
+    const fake = new File([], path.split('/').pop()); // dev fingerprint: real name, size 0
+    const id = await saveBank(book, fake);
+    out.textContent += `\nimported into IndexedDB as ${id}`;
+    out.textContent += '\n→ <a href="index.html" style="color:#4f8cff">open index.html</a>';
+    document.querySelector('a').style.display = 'inline';
+  } catch (e) { out.textContent += `\nimport failed: ${e.message}`; }
+}
+out.textContent += '\nDONE';
+</script>
+</body>
+</html>

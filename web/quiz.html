@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ExamScribe — Quiz</title>
+<style>
+  :root {
+    --bg: #0f1420;
+    --panel: #1a2233;
+    --panel-2: #212b40;
+    --border: #2e3a54;
+    --text: #e8edf7;
+    --muted: #9aa7bd;
+    --accent: #4f8cff;
+    --accent-2: #7c5cff;
+    --good: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: radial-gradient(1200px 600px at 70% -10%, #1b2a4d 0%, var(--bg) 55%);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  a { color: var(--accent); }
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 24px; border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: rgba(15,20,32,.92); backdrop-filter: blur(6px);
+    z-index: 5;
+  }
+  .logo {
+    width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; font-weight: 800; font-size: 15px;
+  }
+  header .titles { flex: 1; min-width: 0; }
+  header .book { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header .sub { color: var(--muted); font-size: 12px; }
+  .mode-badge {
+    font-size: 12px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: var(--panel-2); border: 1px solid var(--border); white-space: nowrap;
+  }
+  .score-chip {
+    font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
+    background: #16321f; border: 1px solid #2c5a3d; color: var(--good); white-space: nowrap;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 22px;
+  }
+
+  /* progress + navigator */
+  .qprogress { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+  .qprogress .bar-outer { flex: 1; height: 6px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
+  .qprogress .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
+  .qprogress .count { font-size: 13px; color: var(--muted); white-space: nowrap; }
+  .dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .dot {
+    width: 26px; height: 26px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--muted); font-size: 11.5px; font-weight: 700;
+    display: grid; place-items: center; cursor: pointer;
+  }
+  .dot.answered { background: #223050; border-color: var(--accent); color: var(--text); }
+  .dot.current { outline: 2px solid var(--accent); }
+  .dot.correct { background: #16321f; border-color: var(--good); color: var(--good); }
+  .dot.wrong { background: #3a2230; border-color: var(--bad); color: var(--bad); }
+
+  /* question */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .chip {
+    font-size: 11.5px; color: var(--muted); background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
+  }
+  .qtext { font-size: 15.5px; line-height: 1.55; margin-bottom: 16px; }
+  .qtext .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  .qimg { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: var(--panel-2); border: 1.5px solid var(--border);
+    border-radius: 10px; padding: 11px 14px; cursor: pointer;
+    transition: border-color .12s, background .12s;
+    font-size: 14px; line-height: 1.45;
+  }
+  .option:hover { border-color: var(--accent); }
+  .option .key {
+    flex: none; width: 26px; height: 26px; border-radius: 7px;
+    display: grid; place-items: center; font-weight: 800; font-size: 13px;
+    background: var(--panel); border: 1px solid var(--border);
+  }
+  .option.selected { border-color: var(--accent); background: #223050; }
+  .option.selected .key { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .option.correct { border-color: var(--good); background: #14291d; }
+  .option.correct .key { background: var(--good); border-color: var(--good); color: #06281a; }
+  .option.wrong { border-color: var(--bad); background: #2e1a24; }
+  .option.wrong .key { background: var(--bad); border-color: var(--bad); color: #3a0a0a; }
+  .options.locked .option { cursor: default; }
+  .options.locked .option:hover { border-color: var(--border); }
+  .options.locked .option.correct:hover { border-color: var(--good); }
+  .options.locked .option.wrong:hover { border-color: var(--bad); }
+
+  .feedback { margin-top: 16px; border-radius: 10px; padding: 14px 16px; font-size: 13.5px; line-height: 1.55; display: none; }
+  .feedback.show { display: block; }
+  .feedback.good { background: #14291d; border: 1px solid #2c5a3d; }
+  .feedback.bad { background: #2e1a24; border: 1px solid #5a2c3d; }
+  .feedback .verdict { font-weight: 800; margin-bottom: 6px; }
+  .feedback.good .verdict { color: var(--good); }
+  .feedback.bad .verdict { color: var(--bad); }
+  .feedback .explain { color: var(--text); }
+  .feedback .explain-label { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin: 8px 0 4px; }
+
+  .navrow { display: flex; gap: 10px; margin-top: 20px; align-items: center; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--panel-2); color: var(--text);
+    padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .btn:hover { border-color: var(--accent); }
+  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; }
+  .btn.primary:hover { filter: brightness(1.1); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn.primary:disabled { filter: none; }
+  .navrow .spacer { flex: 1; }
+
+  /* results */
+  .score-big { text-align: center; padding: 26px 0 10px; }
+  .score-big .pct { font-size: 52px; font-weight: 800; }
+  .score-big .frac { color: var(--muted); font-size: 15px; margin-top: 4px; }
+  .score-big .pct.pass { color: var(--good); }
+  .score-big .pct.fail { color: var(--bad); }
+  table.breakdown { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13.5px; }
+  table.breakdown th, table.breakdown td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  table.breakdown th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  table.breakdown td.bar-cell { width: 40%; }
+  .mini-bar { height: 8px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
+  .mini-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .miss-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--panel-2); font-size: 13.5px; }
+  .miss-item .qline { font-weight: 600; margin-bottom: 6px; }
+  .miss-item .answers { color: var(--muted); margin-bottom: 6px; }
+  .miss-item .answers b.no { color: var(--bad); }
+  .miss-item .answers b.yes { color: var(--good); }
+  .miss-item details { margin-top: 4px; }
+  .miss-item summary { cursor: pointer; color: var(--accent); font-size: 12.5px; }
+  .miss-item .expl { margin-top: 8px; color: var(--text); line-height: 1.5; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(5,8,15,.72); backdrop-filter: blur(3px);
+    display: grid; place-items: center; z-index: 50;
+  }
+  .modal {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 24px; max-width: 420px; width: calc(100% - 40px);
+    box-shadow: 0 18px 50px rgba(0,0,0,.5);
+  }
+  .modal .msg { font-size: 14.5px; line-height: 1.5; margin-bottom: 18px; }
+  .loading, .fatal { text-align: center; color: var(--muted); padding: 60px 20px; font-size: 14px; }
+  .fatal { color: var(--bad); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">ES</div>
+  <div class="titles">
+    <div class="book" id="bookName">…</div>
+    <div class="sub" id="bookSub"></div>
+  </div>
+  <div class="score-chip" id="scoreChip" style="display:none"></div>
+  <div class="mode-badge" id="modeBadge"></div>
+</header>
+
+<main>
+  <div class="loading" id="loading">Loading question bank…</div>
+  <div class="fatal" id="fatal" style="display:none"></div>
+
+  <div id="quizArea" style="display:none">
+    <div class="qprogress">
+      <div class="bar-outer"><div class="bar" id="qBar"></div></div>
+      <div class="count" id="qCount"></div>
+    </div>
+    <div class="dots" id="dots"></div>
+    <div class="card">
+      <div class="chips" id="chips"></div>
+      <div class="qtext" id="qText"></div>
+      <img class="qimg" id="qImg" style="display:none" alt="Exhibit">
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="navrow">
+        <button class="btn" id="prevBtn">← Previous</button>
+        <div class="spacer"></div>
+        <button class="btn" id="checkBtn" style="display:none">Check</button>
+        <button class="btn primary" id="nextBtn">Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultsArea" style="display:none">
+    <div class="card">
+      <div class="score-big">
+        <div class="pct" id="resPct"></div>
+        <div class="frac" id="resFrac"></div>
+      </div>
+      <table class="breakdown" id="resTable">
+        <thead><tr><th>Chapter</th><th>Score</th><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="missList"></div>
+      <div class="navrow">
+        <a class="btn" href="index.html">← Home</a>
+        <div class="spacer"></div>
+        <button class="btn" id="retakeBtn">Retake</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<div class="modal-backdrop" id="confirmModal" style="display:none">
+  <div class="modal">
+    <div class="msg" id="confirmMsg"></div>
+    <div class="navrow" style="margin-top:0">
+      <button class="btn" id="confirmCancel">Keep working</button>
+      <div class="spacer"></div>
+      <button class="btn primary" id="confirmOk">Finish anyway</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import { getBank, saveResult } from './js/store.js';
+
+const params = new URLSearchParams(location.search);
+const bankId = params.get('bank');
+const mode = params.get('mode') === 'test' ? 'test' : 'practice';
+const count = Math.max(1, parseInt(params.get('count') || '20', 10) || 20);
+const shuffleWanted = params.get('shuffle') !== '0';
+const balance = params.get('balance') !== '0';
+
+const $ = id => document.getElementById(id);
+const loading = $('loading'), fatal = $('fatal'), quizArea = $('quizArea'), resultsArea = $('resultsArea');
+const bookName = $('bookName'), bookSub = $('bookSub'), modeBadge = $('modeBadge'), scoreChip = $('scoreChip');
+const qBar = $('qBar'), qCount = $('qCount'), dots = $('dots'), chips = $('chips');
+const qText = $('qText'), qImg = $('qImg'), optionsEl = $('options'), feedback = $('feedback');
+const prevBtn = $('prevBtn'), nextBtn = $('nextBtn'), checkBtn = $('checkBtn');
+
+function die(msg) {
+  loading.style.display = 'none';
+  fatal.style.display = 'block';
+  fatal.textContent = msg;
+}
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---------- load bank ----------
+
+if (!bankId) { location.replace('index.html'); }
+let book;
+try {
+  book = await getBank(decodeURIComponent(bankId));
+} catch (err) {
+  die(`Could not open the question bank: ${err.message || err}`);
+}
+if (!book) { location.replace('index.html'); }
+
+bookName.textContent = book.source.fileName || book.source.title || 'Question bank';
+modeBadge.textContent = mode === 'test' ? '📝 Test Mode' : '🎯 Practice Mode';
+
+// ---------- build pool ----------
+
+const gradable = [], explainOnly = [];
+for (const c of book.chapters) {
+  for (const q of c.questions) {
+    const item = { q, chKey: c.number, chTitle: c.title, explainOnly: !q.answer };
+    if (q.answer) gradable.push(item);
+    else if (q.explanation) explainOnly.push(item);
+  }
+}
+if (!gradable.length) { die('This bank has no gradable questions.'); }
+
+function selectItems() {
+  let pool;
+  if (balance) {
+    // round-robin across chapters so every domain is represented
+    const byCh = new Map();
+    for (const it of gradable) {
+      if (!byCh.has(it.chKey)) byCh.set(it.chKey, []);
+      byCh.get(it.chKey).push(it);
+    }
+    const lists = [...byCh.values()].map(l => (shuffleWanted ? shuffle(l) : l));
+    pool = [];
+    let added = true;
+    while (pool.length < count && added) {
+      added = false;
+      for (const l of lists) {
+        if (l.length && pool.length < count) { pool.push(l.shift()); added = true; }
+      }
+    }
+  } else {
+    pool = (shuffleWanted ? shuffle(gradable) : gradable).slice(0, count);
+  }
+  // practice mode: append explanation-only items (letterless extractions) as bonus cards
+  if (mode === 'practice' && explainOnly.length) {
+    pool = pool.concat(shuffleWanted ? shuffle(explainOnly) : explainOnly);
+  }
+  return pool;
+}
+
+let items = selectItems();
+// answers[i] = Set of chosen keys; revealed[i] = practice-mode reveal state
+let answers = items.map(it => new Set(it.q.multiAnswer ? [] : null));
+let revealed = items.map(() => false);
+let idx = 0;
+let correctCount = 0, answeredCount = 0;
+
+bookSub.textContent = `${items.length} questions · ${new Set(items.map(i => i.chKey)).size} chapters`;
+
+// ---------- rendering ----------
+
+function correctKeys(it) {
+  return new Set(String(it.q.answer).split(',').map(s => s.trim()).filter(Boolean));
+}
+
+function isCorrect(it, chosen) {
+  const ck = correctKeys(it);
+  if (chosen.size !== ck.size) return false;
+  for (const k of ck) if (!chosen.has(k)) return false;
+  return true;
+}
+
+// gradable = has an answer letter AND choices; explanation-only cards are excluded from grading
+function isGradable(it) { return !!it.q.answer && it.q.choices && it.q.choices.length > 0; }
+
+function renderDots() {
+  dots.innerHTML = '';
+  items.forEach((it, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    if (answers[i].size) d.classList.add('answered');
+    if (i === idx) d.classList.add('current');
+    if (revealed[i]) d.classList.add(isCorrect(it, answers[i]) ? 'correct' : 'wrong');
+    d.textContent = (it.explainOnly || !it.q.choices || !it.q.choices.length) ? '★' : String(i + 1);
+    d.title = `${it.chTitle} — #${it.q.number}`;
+    d.addEventListener('click', () => { idx = i; render(); });
+    dots.appendChild(d);
+  });
+}
+
+function render() {
+  const it = items[idx];
+  const q = it.q;
+  qBar.style.width = `${Math.round(((idx + 1) / items.length) * 100)}%`;
+  qCount.textContent = `Question ${idx + 1} of ${items.length}`;
+  chips.innerHTML = `
+    <span class="chip">📖 ${escapeHtml(it.chTitle)}</span>
+    <span class="chip">Question ${q.number}</span>
+    <span class="chip">page ${q.page}</span>
+    ${q.multiAnswer ? '<span class="chip">multiple answers</span>' : ''}`;
+  qText.textContent = q.text;
+  if (q.image) { qImg.src = q.image; qImg.style.display = 'block'; }
+  else { qImg.style.display = 'none'; qImg.removeAttribute('src'); }
+
+  optionsEl.innerHTML = '';
+  optionsEl.classList.remove('locked');
+  feedback.className = 'feedback';
+  feedback.innerHTML = '';
+
+  const locked = mode === 'practice' && revealed[idx];
+
+  if (it.explainOnly || (!q.choices || !q.choices.length)) {
+    // explanation-only card (practice mode)
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = '<div class="key">?</div><div>Answer letter was not extracted for this question — read the explanation instead.</div>';
+    optionsEl.appendChild(div);
+    optionsEl.classList.add('locked');
+    feedback.classList.add('show');
+    feedback.innerHTML = `<div class="verdict">ℹ️ Explanation only</div>
+      <div class="explain-label">Explanation</div><div class="explain">${escapeHtml(q.explanation || 'No explanation available.')}</div>`;
+  } else {
+    for (const ch of q.choices) {
+      const opt = document.createElement('div');
+      opt.className = 'option';
+      opt.dataset.key = ch.key;
+      opt.innerHTML = `<div class="key">${ch.key}</div><div>${escapeHtml(ch.text)}</div>`;
+      if (answers[idx].has(ch.key)) opt.classList.add('selected');
+      if (locked) {
+        const ck = correctKeys(it);
+        if (ck.has(ch.key)) opt.classList.add('correct');
+        else if (answers[idx].has(ch.key)) opt.classList.add('wrong');
+        optionsEl.classList.add('locked');
+      }
+      opt.addEventListener('click', () => onChoice(ch.key));
+      optionsEl.appendChild(opt);
+    }
+    if (locked) showFeedback(it);
+  }
+
+  prevBtn.disabled = idx === 0;
+  checkBtn.style.display = (mode === 'practice' && q.multiAnswer && !locked && answers[idx].size) ? 'inline-flex' : 'none';
+  const last = idx === items.length - 1;
+  nextBtn.textContent = last ? (mode === 'test' ? 'Finish ✓' : 'See results ✓') : 'Next →';
+  renderDots();
+  updateScoreChip();
+}
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function onChoice(key) {
+  if (mode === 'practice' && revealed[idx]) return;
+  const it = items[idx];
+  if (it.q.multiAnswer) {
+    if (answers[idx].has(key)) answers[idx].delete(key); else answers[idx].add(key);
+    render();
+    if (mode === 'practice') checkBtn.style.display = answers[idx].size ? 'inline-flex' : 'none';
+  } else {
+    answers[idx] = new Set([key]);
+    if (mode === 'practice') { reveal(); }
+    else { render(); }
+  }
+}
+
+function reveal() {
+  if (revealed[idx]) return;
+  const it = items[idx];
+  revealed[idx] = true;
+  answeredCount++;
+  if (isCorrect(it, answers[idx])) correctCount++;
+  render();
+}
+
+function showFeedback(it) {
+  const ok = isCorrect(it, answers[idx]);
+  feedback.className = `feedback show ${ok ? 'good' : 'bad'}`;
+  const your = [...answers[idx]].join(', ') || '(none)';
+  feedback.innerHTML = `
+    <div class="verdict">${ok ? '✓ Correct!' : `✗ Incorrect — answer: ${[...correctKeys(it)].join(', ')}`}</div>
+    <div class="explain-label">Your answer: ${escapeHtml(your)}</div>
+    ${it.q.explanation ? `<div class="explain-label">Explanation</div><div class="explain">${escapeHtml(it.q.explanation)}</div>` : ''}`;
+}
+
+function updateScoreChip() {
+  if (mode === 'practice') {
+    scoreChip.style.display = 'inline-block';
+    scoreChip.textContent = `✓ ${correctCount} / ${answeredCount}`;
+  } else {
+    scoreChip.style.display = 'none';
+  }
+}
+
+prevBtn.addEventListener('click', () => { if (idx > 0) { idx--; render(); } });
+nextBtn.addEventListener('click', () => {
+  if (idx < items.length - 1) { idx++; render(); }
+  else if (mode === 'test') finishTest();
+  else finishPractice();
+});
+checkBtn.addEventListener('click', reveal);
+
+// ---------- in-page confirm (native confirm() blocks automation & looks out of place) ----------
+
+const confirmModal = $('confirmModal'), confirmMsg = $('confirmMsg');
+function askConfirm(msg) {
+  return new Promise(resolve => {
+    confirmMsg.textContent = msg;
+    confirmModal.style.display = 'grid';
+    $('confirmOk').onclick = () => { confirmModal.style.display = 'none'; resolve(true); };
+    $('confirmCancel').onclick = () => { confirmModal.style.display = 'none'; resolve(false); };
+  });
+}
+
+// ---------- finishing ----------
+
+function chapterBreakdown() {
+  const map = new Map();
+  items.forEach((it, i) => {
+    if (!isGradable(it)) return;
+    if (!map.has(it.chKey)) map.set(it.chKey, { title: it.chTitle, total: 0, correct: 0 });
+    const row = map.get(it.chKey);
+    row.total++;
+    if (revealed[i] && isCorrect(it, answers[i])) row.correct++;
+  });
+  return [...map.entries()].map(([key, v]) => ({ key, ...v }));
+}
+
+function missItems() {
+  return items
+    .map((it, i) => ({ it, i }))
+    .filter(({ it, i }) => isGradable(it) && !(revealed[i] && isCorrect(it, answers[i])))
+    .map(({ it, i }) => ({
+      chapter: it.chTitle,
+      number: it.q.number,
+      text: it.q.text,
+      yours: [...answers[i]].join(', ') || '(no answer)',
+      correct: [...correctKeys(it)].join(', '),
+      explanation: it.q.explanation,
+    }));
+}
+
+async function finishTest() {
+  let skipped = 0;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (isGradable(it) && !answers[i].size) skipped++;
+  }
+  if (skipped > 0 && !(await askConfirm(`${skipped} question(s) have no answer selected. Finish anyway?`))) return;
+  for (let i = 0; i < items.length; i++) {
+    const it = items[i];
+    if (isGradable(it) && !revealed[i]) {
+      revealed[i] = true;
+      answeredCount++;
+      if (isCorrect(it, answers[i])) correctCount++;
+    }
+  }
+  await showResults();
+}
+
+function finishPractice() { showResults(); }
+
+async function showResults() {
+  quizArea.style.display = 'none';
+  resultsArea.style.display = 'block';
+  const gradeableCount = items.filter(isGradable).length;
+  const pct = gradeableCount ? Math.round((correctCount / gradeableCount) * 100) : 0;
+  const pctEl = $('resPct');
+  pctEl.textContent = `${pct}%`;
+  pctEl.className = `pct ${pct >= 70 ? 'pass' : 'fail'}`;
+  $('resFrac').textContent = `${correctCount} correct out of ${gradeableCount} graded question${gradeableCount === 1 ? '' : 's'}`;
+
+  const rows = chapterBreakdown();
+  const tbody = $('resTable').querySelector('tbody');
+  tbody.innerHTML = '';
+  for (const r of rows) {
+    const tr = document.createElement('tr');
+    const p = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+    tr.innerHTML = `<td>${escapeHtml(r.title)}</td><td>${r.correct} / ${r.total}</td>
+      <td class="bar-cell"><div class="mini-bar"><div style="width:${p}%"></div></div></td>`;
+    tbody.appendChild(tr);
+  }
+
+  const misses = missItems();
+  const missEl = $('missList');
+  if (!misses.length) {
+    missEl.innerHTML = '<p style="color:var(--good);font-weight:600">Perfect run — nothing missed. 🎉</p>';
+  } else {
+    missEl.innerHTML = `<h3 style="margin:18px 0 10px;font-size:15px">Missed questions (${misses.length})</h3>`;
+    for (const m of misses) {
+      const div = document.createElement('div');
+      div.className = 'miss-item';
+      div.innerHTML = `
+        <div class="qline">#${m.number} · ${escapeHtml(m.chapter)} — ${escapeHtml(m.text.slice(0, 140))}${m.text.length > 140 ? '…' : ''}</div>
+        <div class="answers">Your answer: <b class="no">${escapeHtml(m.yours)}</b> · Correct: <b class="yes">${escapeHtml(m.correct)}</b></div>
+        ${m.explanation ? `<details><summary>Explanation</summary><div class="expl">${escapeHtml(m.explanation)}</div></details>` : ''}`;
+      missEl.appendChild(div);
+    }
+  }
+
+  try {
+    await saveResult({
+      bankId: decodeURIComponent(bankId),
+      bankName: book.source.fileName || book.source.title || '',
+      mode, date: Date.now(),
+      total: gradeableCount, correct: correctCount, pct,
+      perChapter: rows,
+    });
+  } catch (err) { console.error('result save failed', err); }
+}
+
+$('retakeBtn').addEventListener('click', () => {
+  items = selectItems();
+  answers = items.map(it => new Set(it.q.multiAnswer ? [] : null));
+  revealed = items.map(() => false);
+  idx = 0; correctCount = 0; answeredCount = 0;
+  resultsArea.style.display = 'none';
+  quizArea.style.display = 'block';
+  render();
+});
+
+// ---------- go ----------
+
+loading.style.display = 'none';
+quizArea.style.display = 'block';
+render();
+</script>
+</body>
+</html>

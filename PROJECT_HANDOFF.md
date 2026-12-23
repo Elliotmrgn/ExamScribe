@@ -1,0 +1,201 @@
+# ExamScribe — Project Handoff
+
+> **Purpose of this file:** context for other agents (or a future session) to pick up this
+> project without re-deriving everything. **Update it whenever significant state changes,
+> especially when token context is nearly full** (append to "Session log" + revise the rest).
+
+## Project overview
+
+ExamScribe: a local, static web app that lets the user pick a PDF of practice-exam questions,
+scrapes questions + answers + explanations (+ exhibit images) in the browser, then runs:
+
+- **Test mode** — randomized quiz, graded at the end, tracks results.
+- **Practice mode** — instant feedback per question with explanations.
+
+No backend, no Node.js. Pure static files served by a tiny Python server (needed only because
+browser fetch of local files / ES modules requires http). User data (scraped books, quiz
+progress) persists in IndexedDB (`web/js/store.js`).
+
+## Scope decision (current)
+
+The user narrowed scope to **practice-test books only** (not study guides). Example PDFs folder
+contains three Sybex practice-test books:
+
+1. `David Seidl - CompTIA Security+ Practice Tests_ Exam SY0-701 (2024, Sybex).pdf` (~5.9 MB)
+2. `Jon Buhagiar - CCNA® Certification Practice Tests (2020, Sybex).pdf` (~8.3 MB)
+3. `Mike Chapple, David Seidl - CompTIA CySA+ Practice Tests_ Exam CS0-003 (2023, Sybex).pdf` (~16.6 MB)
+
+## Architecture / files
+
+| File | Role |
+|---|---|
+| `web/index.html` | Home page: bank list (select/delete/export), PDF scrape with progress, mode/count/shuffle/balance settings, Start → quiz.html, recent-results list. **Complete.** |
+| `web/quiz.html` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
+| `web/js/scraper.js` (~780 lines) | pdf.js-based scraper, ES module. All structural heuristics live here. |
+| `web/js/store.js` | IndexedDB persistence: banks keyed by fingerprint `${name}::${size}::${sha256hash32}`, results store with bankId index. |
+| `web/test-scraper.html` | Browser test harness: scrapes all 3 PDFs, POSTs JSON summary to `/results`. |
+| `web/test-lines.html` | Raw line-dump harness: `?from=&to=&book=cy|cc|sy`, POSTs to `/results-lines`. |
+| `web/test-book.html` | Dev harness: scrapes ONE book (`?book=sy|cc|cy`), `&export=1` POSTs full book JSON to `/results-lines`, `&import=1` saves it into IndexedDB (fake File: real name, size 0) so index/quiz can be tested without a file dialog. |
+| `tools/serve.py` | Static server + POST endpoints (`/results` → `tools/results.json`, `/results-lines` → `tools/results-lines.txt`). GET on those paths is 404 **by design**. |
+| `tools/results.json` | Last harness run output (chapter summaries, debug groups/blocks, per-question list). |
+| `tools/book-sy.json` | Full SY0-701 book JSON export (~1 MB) for inspection/reference. |
+| `Example PDFs/*.pdf` | Sample books. |
+
+## How to test (workflow)
+
+1. Ensure server is up: `python tools/serve.py` (serves on `http://127.0.0.1:8123`).
+   Check with `Invoke-WebRequest http://127.0.0.1:8123/web/test-scraper.html`.
+2. Open `http://127.0.0.1:8123/web/test-scraper.html` in the visual browser (it auto-runs).
+   **The visual-browser stage does NOT serve workspace files — always use the 127.0.0.1 URL.**
+3. Wait ~60–100 s for all 3 books; it POSTs results. Poll `tools/results.json` mtime —
+   **capture the mtime fresh right before polling** (a previous run may have already updated it).
+4. Inspect with PowerShell `ConvertFrom-Json`: per-book `stats`, `chapters` (key/count/answered/
+   title), `debug.questionGroups`, `debug.answerBlocks`, `qList` (per-question lines `pPAGE #NUM [CHAP] text`).
+   Note: chapter summaries carry `count`, **not** question arrays; `.Count` on them returns 0.
+5. For raw page inspection use `web/test-lines.html?from=X&to=Y&book=cy`.
+6. For UI testing: `web/test-book.html?book=sy&import=1` scrapes one book into IndexedDB
+   (~60–90 s), then open `web/index.html`, click the bank row, Start Quiz. `&export=1` also
+   POSTs the full book JSON to `tools/results-lines.txt`.
+
+## Scraper design (key heuristics — all structural, book-agnostic)
+
+- **Text extraction:** pdf.js text items grouped into lines with y coords (PDF user space,
+  0 = bottom) + page height. Appendix pages can differ in height (e.g. 666 vs 792).
+- **Chapter detection:** `CHAPTER_RE` / `ANSWER_CHAPTER_RE`, `plausibleTitle`, margin rules,
+  plus a **recurrence census**: top-of-page header hits (`item.i <= 4`) counted per
+  `"number|titleKey"`; trusted only when seen on ≥ 3 pages. Mid-page subheadings
+  ("Chapter 6: Automation and…") also update the running chapter within a page.
+- **Question chapters:** prefer page's `effectiveChapter`; **answers carry the chapter tracked
+  at their position on the page** (`a.chapter`), so a mid-page chapter subheading re-labels
+  subsequent answers on the same page.
+- **`labelSequence(items, keepRunning)`**: with `keepRunning` (answers), an entry whose number
+  *continues the running number* keeps the running label even if the page header names a new
+  chapter. Continuation = `number > lastNum && number <= lastNum + 3` (the small upward window
+  absorbs gaps from missed extractions, e.g. CCNA 148 → 150 on a page whose top header already
+  says "Chapter 6"). A reset or a large jump is a real boundary. (A new chapter always restarts
+  at 1–3, so the window can never swallow a genuine boundary.)
+- **Answer-page classification:** a page is an answer page if it holds ≥
+  `ANSWERERS_REGION_MIN_ENTRIES` numbered entries allowing **at most one number DROP**
+  (`nums[j] < nums[j-1]`). Gaps (missed extractions) and duplicates are NOT resets — counting
+  them rejected legitimate boundary pages (CCNA p407: 148, 150, 1, 2, 3).
+- **Letterless answer entries (Format C):** some printed answers have no choice letter in the
+  extracted text ("23. The Simple Network Management Protocol…" — explanation only). Captured
+  ONLY when the number continues `lastAnsNum + 1` (a cross-page carry object `carry` threads the
+  running number through `parsePageLines`), with ≥40 chars of text. These questions get
+  `answer = null` + explanation kept; stats count them in `noLetter`. Quiz UI should show the
+  explanation without grading those items.
+- **Answer matching passes:** (1) same chapter label + number via `byLabel` Map; (2) positional
+  alignment **only when** `qGroups.length === aBlocks.length`; (3) single answer region → plain
+  number. **Deliberately NO global number fallback** (would pair ch2 Qs with ch1 answers).
+- **Group splitting on number reset:** splits only on *genuine* restarts:
+  - duplicate numbers / small dips are not boundaries;
+  - restart = number back to 1 (or ≥3 drop);
+  - **misread guard:** if the next entry jumps back *above* the pre-drop level, the dip was a
+    mis-extracted number (e.g. SY0-701 #29 read as "4"), not a boundary → no split.
+- **Exhibit/IP defense:** `QUESTION_START_RE` requires whitespace after the delimiter and rejects
+  IP-like remainders, so `192.168.1.180/26` exhibit lines are never parsed as question #192.
+- **Images:** questions referencing exhibits get the page exhibit image attached (data URL pass).
+
+## Last verified results (2026-12-23, harness run 16:42 — all three books current)
+
+- **Security+ SY0-701:** 5 chapters (domains), 993 Qs, **993 answered, 0 unmatched**, 7 imgRefs. ✔
+- **CCNA:** 8 chapters (D1–D6 + Practice Exam 1/2), 1182 Qs: **1172 answered + 9 noLetter +
+  1 unmatched** (98.8% gradable). Per-chapter: D1 197/198, D2 196/196, D3 241/242, D4 99/99,
+  D5 143/148, D6 98/100, PE1 99/99, PE2 99/100. 110 imgRefs, 1 multiAnswer.
+  Remaining misses are individual extraction gaps in the answer key (mostly letterless or
+  mangled entries) — diminishing returns; do not chase further unless trivial.
+- **CySA+ CS0-003 Practice Tests:** 6 chapters (Security Operations 235, Vulnerability
+  Management 327, Incident Response 146, Reporting 89, Practice Test 1 80, Practice Test 2 82),
+  **959/959 answered, 0 unmatched**, 24 imgRefs. ✔
+
+The scraper heuristic phase is **done**, and the app wiring (index → quiz → results) is
+**done and browser-verified** (2026-12-23). Remaining items are in "Known issues" below.
+
+## Quiz design (web/quiz.html)
+
+- URL params: `?bank=<id>&mode=test|practice&count=N&shuffle=0|1&balance=0|1`.
+- **Selection:** balanced = round-robin over shuffled per-chapter pools; unbalanced = shuffle +
+  slice. Practice mode appends noLetter items as ungraded "explanation only" cards (★ dots).
+- **Practice:** single click reveals immediately (correct/wrong highlight + explanation + score
+  chip); multi-answer items need a Check button.
+- **Test:** answer freely, navigate via dots, grade at end. Unanswered → in-page confirm modal
+  (native `confirm()` broke browser automation and looks out of place — do not reintroduce).
+- **Results:** big pct (pass ≥ 70%), per-chapter breakdown bars, missed-question review with
+  explanations, `saveResult` → IndexedDB → shown on index.html "Recent results".
+- multiAnswer grading = set equality; `answer === null` items excluded from test grading.
+
+## Known issues / open tasks
+
+1. **Real file-dialog scrape path untested** — `index.html`'s Browse → scrape → save flow was
+   never exercised in a browser (file dialogs can't be automated here). Code was reviewed and
+   mirrors the harness path, but give it one manual click-through.
+2. **Visual-browser IndexedDB does not persist across browser restarts** — the test browser
+   wiped the store once mid-session; re-seed with `test-book.html?book=sy&import=1` (~60–90 s).
+   Real browsers persist fine.
+3. **noLetter (answer === null) items — VERIFIED 2026-12-23 on CCNA (9 such items).** They have
+   choices A–D but no extracted answer letter, so grading must key off `q.answer`, not choice
+   presence. `quiz.html` now has `isGradable(it) = !!it.q.answer && choices.length` and every
+   grading path (score, `chapterBreakdown`, `missItems`, `finishTest`, results denominator) uses
+   it; items are flagged `explainOnly` at pool-build and render as "ℹ️ Explanation only" cards
+   with ★ dots (practice mode only). Verified: 29-item pool → "0 correct out of 20 graded",
+   breakdown sums to 20, no "Correct: null" artifacts. **If you touch grading, keep using
+   `isGradable` — never re-introduce a bare `choices.length` gate.**
+4. Exhibit-image quality check on practice-test books (figures/tables tied to questions).
+5. CCNA's 10 residual misses (9 noLetter + 1 unmatched) — acceptable for v1.
+6. `test-book.html` import prints a harmless "import failed: Cannot read properties of null"
+   line AFTER `saveBank` already succeeded (cosmetic anchor lookup) — the bank IS stored.
+
+## Dead ends / do not repeat
+
+- Visual-browser stage can't load workspace files (404) — always test via `http://127.0.0.1:8123`.
+- No Node.js — browser harness + POST endpoints are the only way to run scraper code here.
+- Do NOT resurrect a global number fallback for answers.
+- `tocLike` header rule is dead (recurrence census replaced it).
+- Do NOT reintroduce digit-suffix title rejection (it broke "Practice Exam 1").
+- `[undefined]` chapter values in `qList` dumps are display artifacts, not bugs.
+- `Get-Item`/`.Count` pitfalls: chapter summaries have `count`, not arrays.
+- `tools/serve.py` POST-only endpoints return 404 on GET — that is expected, not a failure.
+- **Repo moved 2026-12-23:** the project now lives at `C:\Users\ellio\Desktop\Repos\ExamScribe`
+  (Desktop was removed from OneDrive sync). The old
+  `C:\Users\ellio\OneDrive\Desktop\Repos\ExamScribe` path is an empty shell — never serve or
+  edit from it. A stale server started at the old path will 404 everything on port 8123; if the
+  app 404s, check `Get-NetTCPConnection -LocalPort 8123` and make sure the listener was started
+  from the new path.
+- OneDrive still touches files mid-session on other machines; if `edit` says "file changed since
+  read", re-read the region and retry immediately (edits are not lost).
+
+## Session log (append-only; newest last)
+
+- 2026-12-23: Fixed CySA study-guide appendix handling (one-reset answer-page rule, running-label
+  keep for overflow pages, restart-only splitting) → 260/260 answered. Verified via harness.
+- 2026-12-23: User swapped CySA Study Guide → CySA Practice Tests; scope narrowed to
+  practice-test books. Updated `web/test-scraper.html` book list. Added misread-lookahead guard
+  to question-group splitting (SY0-701 #28→#4→#30 case). Created this file.
+- 2026-12-23: SY0-701 verified 993/993 after lookahead fix. CySA Practice Tests verified
+  959/959 first try. CCNA was 538 answered / 38 chapters → root-caused exhibit IP lines parsed
+  as question #192 stealing choices → fixed (space-required `QUESTION_START_RE` + IP-remainder
+  rejection) → 8 chapters.
+- 2026-12-23: CCNA Domain 6 gap root-caused via raw dump p405–411: (a) p407 rejected as answer
+  page because a *gap* (148→150, missed #149) counted as a reset → classification now counts
+  only true drops; (b) #150 mislabeled chapter 6 because the page-top header named the new
+  chapter and #149's absence broke strict +1 continuation → `labelSequence` continuation window
+  (`lastNum+1 .. lastNum+3`). (c) Letterless answer entries (Format C) captured via cross-page
+  `carry` continuation → 9 recovered in CCNA. Final: SY 993/993, CySA 959/959,
+  CCNA 1172+9/1182. **Scraper phase complete.** Next: index.html wiring, quiz UI, IndexedDB.
+- 2026-12-23: **App wiring complete & browser-verified.** Built `web/quiz.html` (Test + Practice,
+  dot navigator, balanced/unbalanced selection, per-chapter results, miss review, noLetter cards,
+  multiAnswer set-equality grading, exhibit images, result saving). Wired index.html Start button
+  + "Recent results" list. Added `web/test-book.html` (single-book scrape → export/import hooks).
+  Verified end-to-end on SY0-701: practice mode (instant feedback, explanations, score chip,
+  results saved), test mode (answer selection, in-page confirm modal for unanswered, end grading,
+  per-chapter breakdown 4×5 balanced, miss review, result saved). Replaced native `confirm()`
+  with an in-page modal (native dialogs broke browser automation). Note: visual-browser IndexedDB
+  was wiped once on browser restart — re-seeded via test-book.html; real browsers persist fine.
+- 2026-12-23: **noLetter grading bug found & fixed.** CCNA's 9 explanation-only questions still
+  carry choices A–D, so the old `choices.length` grading gate treated them as gradable and
+  `correctKeys(null)` yielded `{"null"}` (always-wrong, "Correct: null" in review). Fix: added
+  `isGradable(it)` (requires `q.answer`) + an `explainOnly` item flag; routed score/breakdown/
+  misses/finish/results-denominator through it; render + dots use the flag for the ★ explanation
+  card. Verified on a 29-item CCNA practice pool: "0 correct out of 20 graded", breakdown sums to
+  20, all misses show real letters, home page saved "Practice · 0% (0/20)". Test mode unaffected
+  (it never adds explanation-only items).

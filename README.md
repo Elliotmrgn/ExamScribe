@@ -1,74 +1,100 @@
-# ExamScribe - Practice Exam Generator and Quiz App
+# ExamScribe — Practice Test Generator & Quiz App
 
-ExamScribe is a Python GUI application designed to simplify the process of creating and taking practice exams. With ExamScribe, you can upload a PDF containing practice exam questions, scrape and store those questions and answers, and then generate quizzes for self-assessment. The app offers two types of quizzes: "Test" for grading at the end and "Practice" with immediate feedback.
+ExamScribe turns PDF practice-test books into randomized quizzes. Pick a PDF of practice
+questions, and the app extracts the questions, answers, explanations, and exhibit images,
+stores them as a local question bank, and lets you take **Test** quizzes (grade at the end)
+or **Practice** quizzes (instant feedback with explanations).
+
+Everything runs locally — PDF parsing happens in your browser, and your question banks and
+results are stored in your browser's IndexedDB. No data leaves your machine.
 
 ## Features
 
-- **PDF Question Scraping:** ExamScribe allows you to upload a PDF file containing practice exam questions. The application will automatically extract the questions and match them with their corresponding answers.
-
-- **Quiz Generation:** You can create practice quizzes of varying lengths and quiz types (Test or Practice). Simply select the PDF you've scraped, choose the quiz type, and specify the desired quiz length.
-
-- **Test Mode:** In Test mode, users answer all the questions in the quiz, and after submitting the last answer, they receive a grade indicating how they performed.
-
-- **Practice Mode:** Practice mode provides immediate feedback for each question. Users can submit answers and receive instant feedback, including explanations for incorrect answers.
-
-- **Data Persistence:** ExamScribe saves the scraped questions and answers in a dictionary and stores it as a binary file. This ensures that you can access your quiz data without the need to re-scrape the PDF, saving you time.
+- **PDF question scraping** — book-agnostic structural heuristics extract questions,
+  lettered answers, explanations, chapter/exam structure, and exhibit images from practice
+  test PDFs (works across different book formats).
+- **Question banks** — scraped banks are cached locally; export a bank to a JSON backup and
+  re-import it later on any machine.
+- **Practice mode** — answer one question at a time with immediate correct/wrong feedback and
+  the full explanation shown right away.
+- **Test mode** — answer everything first, then get one final grade with a per-chapter
+  breakdown and a review of every miss.
+- **Quiz options** — adjustable length, shuffled order, and balanced selection that draws
+  questions evenly from every chapter.
+- **Results tracking** — every attempt is saved locally and listed on the home page.
 
 ## Getting Started
 
 ### Prerequisites
 
-Before you can use ExamScribe, make sure you have the following prerequisites installed:
+- Any modern browser (Chrome, Edge, Firefox)
+- Python 3.x (only to run the local static file server)
 
-- Python 3.x
-- PyMuPDF (fitz)
-- PySimpleGUI
+### Run it locally
 
-You can install these libraries using pip:
+1. Clone the repository:
+   ```
+   git clone https://github.com/Elliotmrgn/ExamScribe.git
+   cd ExamScribe
+   ```
+2. Start the local server from the repository root:
+   ```
+   python tools/serve.py
+   ```
+3. Open **http://127.0.0.1:8123/web/index.html** in your browser.
+
+> Note: the URL ends in `index.html` (not `index.htm`), and the server must be started from
+> this repository's root folder.
+
+### Use it
+
+1. **Add a question bank** — click *Browse for PDF…* (or drag one in) and pick a practice-test
+   PDF. The app scrapes it and saves it as a bank. You can also *Import Backup* to load a
+   previously exported bank JSON.
+2. **Configure the quiz** — choose Practice or Test mode, the number of questions, and whether
+   to shuffle and/or balance across chapters.
+3. **Start the quiz** and work through it.
+4. **Review your results** — the score, per-chapter breakdown, and missed-question review
+   appear at the end, and the attempt is saved under *Recent results*.
+
+## Repository Layout
+
+```
+web/                  The web app (current)
+  index.html          Home: banks, scraping, quiz settings, recent results
+  quiz.html           Quiz runner (Practice & Test modes)
+  js/scraper.js       PDF text extraction + question/answer/chapter matching
+  js/store.js         IndexedDB persistence for banks and results
+tools/serve.py        Local static server (python tools/serve.py)
+Example PDFs/         Sample practice-test PDFs (git-ignored; not for distribution)
+exam_scribe.py        Legacy Python GUI app (see below)
+PROJECT_HANDOFF.md    Developer notes: architecture, known issues, session log
+```
+
+## Legacy: Python GUI App
+
+The original desktop version of ExamScribe (PySimpleGUI + PyMuPDF) still lives in the
+repository root (`exam_scribe.py`, `Book.py`, `Chapter.py`, `GUI_windows.py`). It requires:
+
 ```
 pip install PyMuPDF PySimpleGUI
-```
-## Installation
-
-1. Clone or download the ExamScribe repository to your local machine.
-```
-git clone https://github.com/elliotmrgn/ExamScribe.git
-```
-2. Change to the ExamScribe directory.
-```
-cd ExamScribe
-```
-3. Run the exam_scribe.py script to launch the application.
-```
 python exam_scribe.py
 ```
 
-## Usage
-
-1. **Scrape Questions:** Start by uploading a PDF containing practice exam questions using the "Scrape PDF" button. ExamScribe will extract and match questions with answers, saving them to a dictionary.
-
-2. **Generate a Quiz:** Select the scraped PDF, choose the quiz type (Test or Practice), and specify the quiz length.
-
-3. **Take the Quiz:**
-   - In **Test Mode**, answer all the questions, and after submitting the last answer, receive a grade.
-   - In **Practice Mode**, submit answers one by one and receive immediate feedback with explanations for incorrect answers.
-
-4. **Data Persistence:** ExamScribe saves your scraped data as a binary file, so you can load it later without re-scraping the PDF.
+It stores scraped data as local binary files. The web app in `web/` supersedes it and is the
+actively developed version.
 
 ## Contributing
 
-We welcome contributions to ExamScribe! Feel free to open issues, submit pull requests, or suggest new features and improvements.
+We welcome contributions! Feel free to open issues, submit pull requests, or suggest new
+features and improvements.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## Acknowledgments
-
-- Thanks to the developers of PyMuPDF and PySimpleGUI for their valuable contributions.
+This project is licensed under the MIT License — see the [LICENSE](LICENSE) file for details.
 
 ## Contact
 
-If you have any questions or suggestions regarding ExamScribe, please contact me at elliotmrgn@gmail.com.
+Questions or suggestions? Contact elliotmrgn@gmail.com.
 
 Happy studying and practicing with ExamScribe!
