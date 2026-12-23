@@ -67,22 +67,14 @@ web/                  The web app (current)
   js/store.js         IndexedDB persistence for banks and results
 tools/serve.py        Local static server (python tools/serve.py)
 Example PDFs/         Sample practice-test PDFs (git-ignored; not for distribution)
-exam_scribe.py        Legacy Python GUI app (see below)
 PROJECT_HANDOFF.md    Developer notes: architecture, known issues, session log
 ```
 
-## Legacy: Python GUI App
+## Legacy
 
-The original desktop version of ExamScribe (PySimpleGUI + PyMuPDF) still lives in the
-repository root (`exam_scribe.py`, `Book.py`, `Chapter.py`, `GUI_windows.py`). It requires:
-
-```
-pip install PyMuPDF PySimpleGUI
-python exam_scribe.py
-```
-
-It stores scraped data as local binary files. The web app in `web/` supersedes it and is the
-actively developed version.
+The original Python GUI desktop version (PySimpleGUI + PyMuPDF) was removed from the working
+tree on 2026-12-23. It remains available in the git history (commits up to `bf0e6b3`) if you
+ever need to recover it.
 
 ## Contributing
 

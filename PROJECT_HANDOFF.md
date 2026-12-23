@@ -33,29 +33,26 @@ contains three Sybex practice-test books:
 | `web/quiz.html` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
 | `web/js/scraper.js` (~780 lines) | pdf.js-based scraper, ES module. All structural heuristics live here. |
 | `web/js/store.js` | IndexedDB persistence: banks keyed by fingerprint `${name}::${size}::${sha256hash32}`, results store with bankId index. |
-| `web/test-scraper.html` | Browser test harness: scrapes all 3 PDFs, POSTs JSON summary to `/results`. |
-| `web/test-lines.html` | Raw line-dump harness: `?from=&to=&book=cy|cc|sy`, POSTs to `/results-lines`. |
 | `web/test-book.html` | Dev harness: scrapes ONE book (`?book=sy|cc|cy`), `&export=1` POSTs full book JSON to `/results-lines`, `&import=1` saves it into IndexedDB (fake File: real name, size 0) so index/quiz can be tested without a file dialog. |
-| `tools/serve.py` | Static server + POST endpoints (`/results` → `tools/results.json`, `/results-lines` → `tools/results-lines.txt`). GET on those paths is 404 **by design**. |
-| `tools/results.json` | Last harness run output (chapter summaries, debug groups/blocks, per-question list). |
-| `tools/book-sy.json` | Full SY0-701 book JSON export (~1 MB) for inspection/reference. |
+| `tools/serve.py` | Static server + POST endpoints (`/results`, `/results-lines`) used by the test-book export. GET on those paths is 404 **by design**. |
+| `tools/book-sy.json` | Full SY0-701 book JSON export (~1 MB). Kept deliberately as a re-importable backup (*Import Backup*), not a harness artifact. |
 | `Example PDFs/*.pdf` | Sample books. |
 
 ## How to test (workflow)
 
-1. Ensure server is up: `python tools/serve.py` (serves on `http://127.0.0.1:8123`).
-   Check with `Invoke-WebRequest http://127.0.0.1:8123/web/test-scraper.html`.
-2. Open `http://127.0.0.1:8123/web/test-scraper.html` in the visual browser (it auto-runs).
-   **The visual-browser stage does NOT serve workspace files — always use the 127.0.0.1 URL.**
-3. Wait ~60–100 s for all 3 books; it POSTs results. Poll `tools/results.json` mtime —
-   **capture the mtime fresh right before polling** (a previous run may have already updated it).
-4. Inspect with PowerShell `ConvertFrom-Json`: per-book `stats`, `chapters` (key/count/answered/
-   title), `debug.questionGroups`, `debug.answerBlocks`, `qList` (per-question lines `pPAGE #NUM [CHAP] text`).
-   Note: chapter summaries carry `count`, **not** question arrays; `.Count` on them returns 0.
-5. For raw page inspection use `web/test-lines.html?from=X&to=Y&book=cy`.
-6. For UI testing: `web/test-book.html?book=sy&import=1` scrapes one book into IndexedDB
+(The multi-book harnesses `test-scraper.html` / `test-lines.html` were removed 2026-12-23. If a
+scraper regression ever needs multi-book runs, recreate a small harness page that imports
+`js/scraper.js` and POSTs its output to the server's `/results` endpoint — see git history for
+the deleted versions.)
+
+1. Ensure server is up from the repo root: `python tools/serve.py` (serves
+   `http://127.0.0.1:8123`). Check with `Invoke-WebRequest http://127.0.0.1:8123/web/index.html`.
+2. **The visual-browser stage does NOT serve workspace files — always use the 127.0.0.1 URL.**
+3. For UI testing: `web/test-book.html?book=sy&import=1` scrapes one book into IndexedDB
    (~60–90 s), then open `web/index.html`, click the bank row, Start Quiz. `&export=1` also
    POSTs the full book JSON to `tools/results-lines.txt`.
+4. Note when inspecting bank JSON: chapter summaries carry `count`, **not** question arrays;
+   `.Count` on them returns 0.
 
 ## Scraper design (key heuristics — all structural, book-agnostic)
 
@@ -199,3 +196,11 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   card. Verified on a 29-item CCNA practice pool: "0 correct out of 20 graded", breakdown sums to
   20, all misses show real letters, home page saved "Practice · 0% (0/20)". Test mode unaffected
   (it never adds explanation-only items).
+- 2026-12-23: **Repo cleanup.** Removed from the working tree + git: legacy Python GUI
+  (`exam_scribe.py`, `Book.py`, `Chapter.py`, `GUI_windows.py` — recoverable from commit
+  `bf0e6b3`), dead harness pages (`web/test-scraper.html`, `web/test-lines.html`), local dev
+  artifacts (`tools/probe_*.py`, `tools/*_out.txt`, `tools/results.json`,
+  `tools/results-lines.txt`, `__pycache__/`). Kept: `tools/serve.py`, `tools/book-sy.json`
+  (deliberate bank backup), `web/test-book.html` (still the UI-testing seeder). README rewritten
+  for the web app; `.gitignore` covers `Example PDFs/`, bytecode, and `tools/*` except serve.py.
+  Pushed to GitHub (`main`).
