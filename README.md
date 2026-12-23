@@ -14,7 +14,8 @@ results are stored in your browser's IndexedDB. No data leaves your machine.
   lettered answers, explanations, chapter/exam structure, and exhibit images from practice
   test PDFs (works across different book formats).
 - **Question banks** — scraped banks are cached locally; export a bank to a JSON backup and
-  re-import it later on any machine.
+  re-import it later on any machine. Questions without an answer key stay in backups
+  and are excluded from quiz selection and bank totals.
 - **Practice mode** — answer one question at a time with immediate correct/wrong feedback and
   the full explanation shown right away.
 - **Test mode** — answer everything first, then get one final grade with a per-chapter
@@ -49,13 +50,24 @@ results are stored in your browser's IndexedDB. No data leaves your machine.
 ### Use it
 
 1. **Add a question bank** — click *Browse for PDF…* (or drag one in) and pick a practice-test
-   PDF. The app scrapes it and saves it as a bank. You can also *Import Backup* to load a
+   PDF. The app scrapes it and saves it as a bank. You can also *Import bank* to load a
    previously exported bank JSON.
 2. **Configure the quiz** — choose Practice or Test mode, the number of questions, and whether
    to shuffle and/or balance across chapters.
 3. **Start the quiz** and work through it.
 4. **Review your results** — the score, per-chapter breakdown, and missed-question review
    appear at the end, and the attempt is saved under *Recent results*.
+
+### Backups and history
+
+Use **Export bank** for one question bank. Under **Full backup and restore**, choose
+**Back up everything** to save all banks, quiz results and answer history to JSON.
+**Restore full backup** replaces all banks and results in the current browser after confirmation.
+Keep a backup before changing browsers, clearing site data or restoring an older file.
+
+Existing banks upgrade automatically. Older summaries remain available. New completed
+quizzes record each graded question and the answers selected. Unfinished quizzes are lost
+on reload. PDF.js and its worker are included locally, so imports work without internet access.
 
 ## Repository Layout
 
@@ -64,6 +76,11 @@ web/                  The web app (current)
   index.html          Home: banks, scraping, quiz settings, recent results
   quiz.html           Quiz runner (Practice & Test modes)
   js/scraper.js       PDF text extraction + question/answer/chapter matching
+  js/index.js         Home page actions and backup controls
+  js/quiz.js          Quiz selection, navigation and results
+  js/grading.js       Answer checks and attempt records
+  js/banks.js         Question IDs and backup validation
+  vendor/pdfjs/       PDF.js 4.10.38 and worker (Apache 2.0, see bundled LICENSE)
   js/store.js         IndexedDB persistence for banks and results
 tools/serve.py        Local static server (python tools/serve.py)
 Example PDFs/         Sample practice-test PDFs (git-ignored; not for distribution)

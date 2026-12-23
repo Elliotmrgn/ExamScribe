@@ -1,18 +1,21 @@
+import { quizSummary } from './grading.js';
 // ExamScribe cache + backup store.
 // Scraped question banks are cached in IndexedDB keyed by a fingerprint of
 // the PDF (name + size + sampled byte hash) so a book only needs to be
 // scraped once. Banks can also be exported/imported as JSON files for
 // portable backups.
 
+import { assignQuestionIds, validateBook, validateSnapshot } from './banks.js';
+
 const DB_NAME = 'examscribe';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const BANKS_STORE = 'banks';
 const RESULTS_STORE = 'results';
 
 function openDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
+    req.onupgradeneeded = event => {
       const db = req.result;
       if (!db.objectStoreNames.contains(BANKS_STORE)) {
         db.createObjectStore(BANKS_STORE, { keyPath: 'id' });
@@ -21,8 +24,24 @@ function openDb() {
         const store = db.createObjectStore(RESULTS_STORE, { keyPath: 'id', autoIncrement: true });
         store.createIndex('bankId', 'bankId');
       }
+      if (event.oldVersion === 1) {
+        const cursor = req.transaction.objectStore(BANKS_STORE).openCursor();
+        cursor.onsuccess = () => {
+          const row = cursor.result;
+          if (!row) return;
+          const record = row.value;
+          assignQuestionIds(record.book);
+          row.update(record);
+          row.continue();
+        };
+      }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onblocked = () => reject(new Error('Close other ExamScribe tabs and reload to upgrade.'));
+    req.onsuccess = () => {
+      const db = req.result;
+      db.onversionchange = () => db.close();
+      resolve(db);
+    };
     req.onerror = () => reject(req.error);
   });
 }
@@ -48,6 +67,8 @@ export async function fingerprintPdf(file) {
 }
 
 export async function saveBank(book, file) {
+  if (!book.stats.answered) throw new Error('No answered questions found in this PDF.');
+  assignQuestionIds(book);
   const id = await fingerprintPdf(file);
   book.source.fileName = file.name;
   book.source.fileSize = file.size;
@@ -79,9 +100,7 @@ export async function listBanks() {
       savedAt: r.savedAt,
       fileName: r.book.source.fileName,
       title: r.book.source.title,
-      chapters: r.book.stats.chapters,
-      questions: r.book.stats.questions,
-      answered: r.book.stats.answered,
+      ...quizSummary(r.book),
       book: r.book,
     }));
 }
@@ -136,28 +155,31 @@ export async function listResults(bankId) {
 // ---------- portable JSON backup ----------
 
 export function exportBankJson(book) {
+  const base = (book.source.fileName || 'bank').replace(/\.pdf$/i, '');
+  downloadJson(book, base + ' - ExamScribe backup.json');
+}
+
+function downloadJson(book, filename) {
   const blob = new Blob([JSON.stringify(book)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const base = (book.source.fileName || 'bank').replace(/\.pdf$/i, '');
   a.href = url;
-  a.download = `${base} - ExamScribe backup.json`;
+  a.download = filename;
   a.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 export async function importBankJson(file) {
   const text = await file.text();
   const book = JSON.parse(text);
-  if (!book?.chapters || !Array.isArray(book.chapters)) {
-    throw new Error('Not a valid ExamScribe backup file.');
-  }
+  validateBook(book);
   book.version = book.version || 1;
   // Store under a synthetic id derived from its own content.
   const bytes = new TextEncoder().encode(JSON.stringify(book));
   const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
   const hash = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
   const db = await openDb();
+  assignQuestionIds(book);
   const record = { id: `import::${hash.slice(0, 32)}`, savedAt: Date.now(), book };
   await new Promise((resolve, reject) => {
     const tx = db.transaction(BANKS_STORE, 'readwrite');
@@ -167,4 +189,47 @@ export async function importBankJson(file) {
   });
   db.close();
   return record.id;
+}
+// Read or replace both stores in one transaction, including embedded attempts.
+async function snapshotTransaction(snapshot) {
+  const db = await openDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const stores = [BANKS_STORE, RESULTS_STORE];
+      const tx = db.transaction(stores, snapshot ? 'readwrite' : 'readonly');
+      const reads = {};
+      tx.onabort = () => reject(tx.error || new Error('Backup transaction aborted.'));
+      tx.oncomplete = () => resolve(snapshot || {
+        format: 'ExamScribe', version: 1,
+        banks: reads.banks.result, results: reads.results.result,
+      });
+      try {
+        for (const name of stores) {
+          const store = tx.objectStore(name);
+          if (snapshot) {
+            store.clear();
+            for (const record of snapshot[name]) store.add(record);
+          } else reads[name] = store.getAll();
+        }
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    });
+  } finally {
+    db.close();
+  }
+}
+
+export async function exportAll() {
+  const snapshot = await snapshotTransaction();
+  downloadJson(snapshot, 'ExamScribe-' + new Date().toISOString().slice(0, 10) + '.json');
+}
+
+export async function restoreAll(file, approve) {
+  const snapshot = JSON.parse(await file.text());
+  validateSnapshot(snapshot);
+  if (!approve(snapshot.banks.length, snapshot.results.length)) return false;
+  await snapshotTransaction(snapshot);
+  return true;
 }

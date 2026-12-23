@@ -7,7 +7,8 @@
 // differently-organized books (chapter-based, domain-based, study guides
 // with "Review Questions" sections, full practice exams, etc.).
 //
-// Requires pdf.js (global pdfjsLib) to be loaded before this module runs.
+import * as pdfjsLib from '../vendor/pdfjs/pdf.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href;
 
 const LINE_GAP_TOLERANCE = 2.5;      // pdf.js user units: same visual line if y closer than this
 const MIN_CHOICES = 2;               // a question needs at least this many consecutive choices
@@ -329,7 +330,16 @@ function classifyAnswerPages(perPage) {
 // ---------- main scrape ----------
 
 export async function scrapePdf(arrayBuffer, onProgress = () => {}, opts = {}) {
-  const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+  const fileSize = arrayBuffer.byteLength; // The worker takes ownership of the buffer.
+  const task = pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false });
+  try {
+    return await scrapeDocument(await task.promise, fileSize, onProgress, opts);
+  } finally {
+    await task.destroy();
+  }
+}
+
+async function scrapeDocument(pdf, fileSize, onProgress, opts) {
   const n = pdf.numPages;
   const meta = { title: '', author: '' };
   try {
@@ -642,7 +652,7 @@ export async function scrapePdf(arrayBuffer, onProgress = () => {}, opts = {}) {
     source: {
       title: meta.title,
       fileName: '',
-      fileSize: arrayBuffer.byteLength,
+      fileSize,
       pages: n,
       scrapedAt: new Date().toISOString(),
     },
@@ -742,8 +752,9 @@ function findImageBand(question, lines) {
     if (opt && opt[1].toUpperCase() === 'A') { choiceIdx = i; break; }
   }
   if (choiceIdx === -1) return null;
-  const yHigh = lines[startIdx].y;   // question line (above exhibit)
-  const yLow = lines[choiceIdx].y;   // first choice (below exhibit)
+  // Coordinates mark text baselines. Exclude descenders and the first option.
+  const yHigh = lines[startIdx].y - 3;
+  const yLow = lines[choiceIdx].y + 10;
   if (yHigh - yLow < 10) return null; // no room for an image
   return { yHigh, yLow };
 }
@@ -757,14 +768,15 @@ async function renderBand(page, band, viewBottom) {
   // clip in viewport coords (y from top): convert user-space band
   const topY = vp.height - (band.yHigh - viewBottom) * scale;
   const bottomY = vp.height - (band.yLow - viewBottom) * scale;
-  const clip = [0, topY, vp.width, bottomY];
+  // Translate the band to the canvas origin. Canvas bounds perform the crop.
+  const transform = [1, 0, 0, 1, 0, -topY];
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.ceil(vp.width));
   canvas.height = Math.max(1, Math.ceil(bottomY - topY));
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvasContext: ctx, viewport: vp, clip, background: '#ffffff' }).promise;
+  await page.render({ canvasContext: ctx, viewport: vp, transform, background: '#ffffff' }).promise;
   try {
     return canvas.toDataURL('image/jpeg', 0.82);
   } catch {

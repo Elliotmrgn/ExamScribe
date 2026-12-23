@@ -12,38 +12,54 @@ scrapes questions + answers + explanations (+ exhibit images) in the browser, th
 - **Test mode** — randomized quiz, graded at the end, tracks results.
 - **Practice mode** — instant feedback per question with explanations.
 
-No backend, no Node.js. Pure static files served by a tiny Python server (needed only because
-browser fetch of local files / ES modules requires http). User data (scraped books, quiz
-progress) persists in IndexedDB (`web/js/store.js`).
+No backend or Node.js runtime required for the app. Pure static files served by a tiny Python server (needed only because
+browser fetch of local files / ES modules requires http). IndexedDB (`web/js/store.js`) stores banks and completed results.
+In-progress answers live in memory and are lost on reload. PDF.js 4.10.38 and its worker load
+locally from `web/vendor/pdfjs/` (npm pdfjs-dist, Apache 2.0). No CDN required.
 
 ## Scope decision (current)
 
-The user narrowed scope to **practice-test books only** (not study guides). Example PDFs folder
+The user narrowed scope to **practice-test books only** (not study guides). The local, git-ignored Example PDFs folder
 contains three Sybex practice-test books:
 
 1. `David Seidl - CompTIA Security+ Practice Tests_ Exam SY0-701 (2024, Sybex).pdf` (~5.9 MB)
 2. `Jon Buhagiar - CCNA® Certification Practice Tests (2020, Sybex).pdf` (~8.3 MB)
 3. `Mike Chapple, David Seidl - CompTIA CySA+ Practice Tests_ Exam CS0-003 (2023, Sybex).pdf` (~16.6 MB)
 
+## Roadmap
+
+1. **Foundation and reliability (implemented 2026-12-23)** — fix known issues, verify PDF import,
+   modularize JavaScript, add persistent question IDs and attempt history, migrate IndexedDB,
+   support full backups and bundle PDF.js locally.
+2. **Quiz experience (next)** — chapter selection, timed exams, flags, bookmarks, answer shuffling,
+   resume, retry misses, keyboard shortcuts and exhibit zoom.
+3. **Dashboard and statistics** — home redesign, trends, chapter mastery, coverage and history.
+4. **Bank management** — question browser, editor, import review and corrections, notes and collections.
+5. **Adaptive learning** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
+6. **Distribution and advanced features** — offline installation, desktop packaging, OCR and optional AI.
+
 ## Architecture / files
 
 | File | Role |
 |---|---|
-| `web/index.html` | Home page: bank list (select/delete/export), PDF scrape with progress, mode/count/shuffle/balance settings, Start → quiz.html, recent-results list. **Complete.** |
-| `web/quiz.html` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
+| `web/index.html`, `web/js/index.js` | Home page: bank list (select/delete/export), PDF scrape with progress, mode/count/shuffle/balance settings, Start → quiz.html, recent-results list. **Complete.** |
+| `web/quiz.html`, `web/js/quiz.js` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
 | `web/js/scraper.js` (~780 lines) | pdf.js-based scraper, ES module. All structural heuristics live here. |
+| `web/js/banks.js` | Question IDs, validation for single-bank and full backups. |
+| `web/js/grading.js` | Grading rules and per-question attempts. |
 | `web/js/store.js` | IndexedDB persistence: banks keyed by fingerprint `${name}::${size}::${sha256hash32}`, results store with bankId index. |
 | `web/test-book.html` | Dev harness: scrapes ONE book (`?book=sy|cc|cy`), `&export=1` POSTs full book JSON to `/results-lines`, `&import=1` saves it into IndexedDB (fake File: real name, size 0) so index/quiz can be tested without a file dialog. |
 | `tools/serve.py` | Static server + POST endpoints (`/results`, `/results-lines`) used by the test-book export. GET on those paths is 404 **by design**. |
-| `tools/book-sy.json` | Full SY0-701 book JSON export (~1 MB). Kept deliberately as a re-importable backup (*Import Backup*), not a harness artifact. |
+| `tools/book-sy.json` | Local, git-ignored SY0-701 book JSON export (~1 MB). Kept deliberately as a re-importable backup (*Import bank*), not a harness artifact. |
 | `Example PDFs/*.pdf` | Sample books. |
 
 ## How to test (workflow)
 
-(The multi-book harnesses `test-scraper.html` / `test-lines.html` were removed 2026-12-23. If a
-scraper regression ever needs multi-book runs, recreate a small harness page that imports
-`js/scraper.js` and POSTs its output to the server's `/results` endpoint — see git history for
-the deleted versions.)
+Optional regression suite: start the server below, then run `node tests/browser.cjs`
+with Edge and Playwright Core (tested with 1.56.1) installed. Set `PLAYWRIGHT_CORE` to the
+absolute package directory if not resolvable by Node. Set `$env:TEST_PDFS='1'` in PowerShell
+to include Browse imports of all three local PDFs and harness/single-bank checks. Uses fresh
+browser contexts. Override the default URL with `EXAMSCRIBE_URL` ending in `/web/`.
 
 1. Ensure server is up from the repo root: `python tools/serve.py` (serves
    `http://127.0.0.1:8123`). Check with `Invoke-WebRequest http://127.0.0.1:8123/web/index.html`.
@@ -51,8 +67,8 @@ the deleted versions.)
 3. For UI testing: `web/test-book.html?book=sy&import=1` scrapes one book into IndexedDB
    (~60–90 s), then open `web/index.html`, click the bank row, Start Quiz. `&export=1` also
    POSTs the full book JSON to `tools/results-lines.txt`.
-4. Note when inspecting bank JSON: chapter summaries carry `count`, **not** question arrays;
-   `.Count` on them returns 0.
+4. In exported JSON, `book.chapters[i].questions` contains the full question array.
+   `book.stats.chapters` is the raw chapter total. The UI counts only chapters with playable questions.
 
 ## Scraper design (key heuristics — all structural, book-agnostic)
 
@@ -79,8 +95,8 @@ the deleted versions.)
   extracted text ("23. The Simple Network Management Protocol…" — explanation only). Captured
   ONLY when the number continues `lastAnsNum + 1` (a cross-page carry object `carry` threads the
   running number through `parsePageLines`), with ≥40 chars of text. These questions get
-  `answer = null` + explanation kept; stats count them in `noLetter`. Quiz UI should show the
-  explanation without grading those items.
+  `answer = null` + explanation kept; stats count them in `noLetter`. Keep these in storage and
+  backups only. Both quiz modes and bank totals exclude them.
 - **Answer matching passes:** (1) same chapter label + number via `byLabel` Map; (2) positional
   alignment **only when** `qGroups.length === aBlocks.length`; (3) single answer region → plain
   number. **Deliberately NO global number fallback** (would pair ch2 Qs with ch1 answers).
@@ -93,11 +109,11 @@ the deleted versions.)
   IP-like remainders, so `192.168.1.180/26` exhibit lines are never parsed as question #192.
 - **Images:** questions referencing exhibits get the page exhibit image attached (data URL pass).
 
-## Last verified results (2026-12-23, harness run 16:42 — all three books current)
+## Last verified results (2026-12-23, Edge Browse imports — all three books current)
 
 - **Security+ SY0-701:** 5 chapters (domains), 993 Qs, **993 answered, 0 unmatched**, 7 imgRefs. ✔
 - **CCNA:** 8 chapters (D1–D6 + Practice Exam 1/2), 1182 Qs: **1172 answered + 9 noLetter +
-  1 unmatched** (98.8% gradable). Per-chapter: D1 197/198, D2 196/196, D3 241/242, D4 99/99,
+  1 unmatched** (99.2% gradable). Per-chapter: D1 197/198, D2 196/196, D3 241/242, D4 99/99,
   D5 143/148, D6 98/100, PE1 99/99, PE2 99/100. 110 imgRefs, 1 multiAnswer.
   Remaining misses are individual extraction gaps in the answer key (mostly letterless or
   mangled entries) — diminishing returns; do not chase further unless trivial.
@@ -108,11 +124,24 @@ the deleted versions.)
 The scraper heuristic phase is **done**, and the app wiring (index → quiz → results) is
 **done and browser-verified** (2026-12-23). Remaining items are in "Known issues" below.
 
-## Quiz design (web/quiz.html)
+## Data model and backups
+
+- IndexedDB v2 adds IDs in place on upgrade from v1. IDs are unique within a bank,
+  based on chapter/printed number plus an occurrence suffix for duplicates. Keep existing
+  IDs when editing. Renumbering or reordering duplicate entries on re-scrape can change matches.
+- New completed results include `attempts[]` with questionId, chapter, selected and expected keys,
+  status (answered/skipped/unchecked) and correctness. Bank ID, date and mode are on the parent.
+  Ignore skipped and unchecked entries for future coverage metrics. Legacy summaries have no
+  attempt details. Deleting a bank retains its history.
+- Full backup format `ExamScribe` v1 preserves bank and result IDs. Restore validates, asks
+  for confirmation, then replaces both stores in one transaction. Single-bank import uses a
+  content-based ID and carries no history. No persistent preferences or unfinished quizzes yet.
+
+## Quiz design (web/js/quiz.js)
 
 - URL params: `?bank=<id>&mode=test|practice&count=N&shuffle=0|1&balance=0|1`.
 - **Selection:** balanced = round-robin over shuffled per-chapter pools; unbalanced = shuffle +
-  slice. Practice mode appends noLetter items as ungraded "explanation only" cards (★ dots).
+  slice. Both modes use `quizItems(book)` before selection and never append bonus cards.
 - **Practice:** single click reveals immediately (correct/wrong highlight + explanation + score
   chip); multi-answer items need a Check button.
 - **Test:** answer freely, navigate via dots, grade at end. Unanswered → in-page confirm modal
@@ -123,34 +152,22 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
 
 ## Known issues / open tasks
 
-1. **Real file-dialog scrape path untested** — `index.html`'s Browse → scrape → save flow was
-   never exercised in a browser (file dialogs can't be automated here). Code was reviewed and
-   mirrors the harness path, but give it one manual click-through.
-2. **Visual-browser IndexedDB does not persist across browser restarts** — the test browser
-   wiped the store once mid-session; re-seed with `test-book.html?book=sy&import=1` (~60–90 s).
-   Real browsers persist fine.
-3. **noLetter (answer === null) items — VERIFIED 2026-12-23 on CCNA (9 such items).** They have
-   choices A–D but no extracted answer letter, so grading must key off `q.answer`, not choice
-   presence. `quiz.html` now has `isGradable(it) = !!it.q.answer && choices.length` and every
-   grading path (score, `chapterBreakdown`, `missItems`, `finishTest`, results denominator) uses
-   it; items are flagged `explainOnly` at pool-build and render as "ℹ️ Explanation only" cards
-   with ★ dots (practice mode only). Verified: 29-item pool → "0 correct out of 20 graded",
-   breakdown sums to 20, no "Correct: null" artifacts. **If you touch grading, keep using
-   `isGradable` — never re-introduce a bare `choices.length` gate.**
-4. Exhibit-image quality check on practice-test books (figures/tables tied to questions).
-5. CCNA's 10 residual misses (9 noLetter + 1 unmatched) — acceptable for v1.
-6. `test-book.html` import prints a harmless "import failed: Cannot read properties of null"
-   line AFTER `saveBank` already succeeded (cosmetic anchor lookup) — the bank IS stored.
+1. The test browser previously lost IndexedDB on restart. Use full backup before clearing
+   browser data or changing profile/origin. Re-seed test profiles with the harness if needed.
+2. Use `quizItems` and `quizSummary` in `grading.js` for playable questions and counts.
+   Keep raw chapters, IDs and extraction stats intact for backups and future corrections.
+3. Exhibit extraction is heuristic. The first three CCNA diagrams were spot-checked.
+   Existing saved images require re-scraping to pick up crop corrections.
+4. CCNA retains 9 noLetter and 1 unmatched. Plan manual corrections in Phase 4.
 
 ## Dead ends / do not repeat
 
 - Visual-browser stage can't load workspace files (404) — always test via `http://127.0.0.1:8123`.
-- No Node.js — browser harness + POST endpoints are the only way to run scraper code here.
 - Do NOT resurrect a global number fallback for answers.
 - `tocLike` header rule is dead (recurrence census replaced it).
 - Do NOT reintroduce digit-suffix title rejection (it broke "Practice Exam 1").
 - `[undefined]` chapter values in `qList` dumps are display artifacts, not bugs.
-- `Get-Item`/`.Count` pitfalls: chapter summaries have `count`, not arrays.
+- `Get-Item`/`.Count` pitfalls: use the full chapters array for question inspection.
 - `tools/serve.py` POST-only endpoints return 404 on GET — that is expected, not a failure.
 - **Repo moved 2026-12-23:** the project now lives at `C:\Users\ellio\Desktop\Repos\ExamScribe`
   (Desktop was removed from OneDrive sync). The old
@@ -204,3 +221,17 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   (deliberate bank backup), `web/test-book.html` (still the UI-testing seeder). README rewritten
   for the web app; `.gitignore` covers `Example PDFs/`, bytecode, and `tools/*` except serve.py.
   Pushed to GitHub (`main`).
+- 2026-12-23: Reviewed the web workflow at commit `66e9709`. Confirmed the local Security+
+  backup contains 993 questions. Clarified storage, CDN dependencies and ignored fixtures.
+  Corrected the CCNA percentage from the recorded counts. No browser tests rerun.
+
+- 2026-12-23: **Phase 1 implemented.** Added six-phase roadmap, split UI and grading modules,
+  bundled PDF.js, released workers after scraping, corrected exhibit rendering, fixed harness link
+  and percent-sign bank URLs. Added v2 migration, per-question history and transactional full
+  backup/restore. Edge regression tests covered migration, Test/Practice, skipped and ungraded
+  items, malformed backup rejection, restore, harness link, single-bank round trip and Browse
+  imports. Sample counts unchanged. Phase 2 next.
+
+- 2026-12-23: Removed explanation-only cards and star navigation. CCNA shows 1,172 playable
+  questions out of 1,182 stored. Existing banks use the filter immediately. Edge tests passed
+  for both modes, 20-question practice runs on all samples and retention of excluded data in backups.
