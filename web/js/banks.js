@@ -44,14 +44,39 @@ export function validateBook(book) {
 }
 
 export function validateSnapshot(data) {
-  requireValid(data?.format === 'ExamScribe' && data.version === 1 &&
+  requireValid(data?.format === 'ExamScribe' && [1, 2].includes(data.version) &&
     Array.isArray(data.banks) && Array.isArray(data.results));
-  const banks = new Set(), results = new Set();
+  const banks = new Map(), results = new Set();
   for (const bank of data.banks) {
     requireValid(nonempty(bank?.id) && !banks.has(bank.id) && count(bank.savedAt));
-    banks.add(bank.id);
+    banks.set(bank.id, bank.book);
     validateBook(bank.book);
     assignQuestionIds(bank.book);
+  }
+  if (data.version === 1) data.study = [];
+  requireValid(Array.isArray(data.study));
+  const seen = new Set();
+  for (const row of data.study) {
+    requireValid(banks.has(row?.id) && !seen.has(row.id) &&
+      Array.isArray(row.bookmarks) && row.bookmarks.every(nonempty));
+    seen.add(row.id);
+    const d = row.draft;
+    if (d === null) continue;
+    const questions = new Map(banks.get(row.id).chapters.flatMap(c => c.questions.map(q => [q.id,q])));
+    requireValid(nonempty(d?.settings) && new URLSearchParams(d.settings).get('bank') === row.id);
+    requireValid(nonempty(d?.session) && ['practice','test'].includes(d.mode) &&
+      count(d.deadline) && count(d.index) && Array.isArray(d.items) && d.index < d.items.length &&
+      d.items.every(i => nonempty(i?.id) && Array.isArray(i.order) && i.order.every(nonempty) &&
+        Array.isArray(i.answers) && i.answers.every(nonempty) &&
+        typeof i.flag === 'boolean' && typeof i.revealed === 'boolean'));
+    requireValid(new Set(d.items.map(i => i.id)).size === d.items.length);
+    for (const item of d.items) {
+      const q = questions.get(item.id);
+      requireValid(q?.answer && q.choices.length && item.order.length === q.choices.length &&
+        q.choices.every(c => item.order.includes(c.key)) &&
+        item.answers.every(key => item.order.includes(key)) &&
+        (d.mode === 'practice' || !item.revealed));
+    }
   }
   // Old summaries have no attempts. History can outlive a deleted bank.
   for (const r of data.results) {

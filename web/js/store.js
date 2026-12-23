@@ -8,7 +8,7 @@ import { quizSummary } from './grading.js';
 import { assignQuestionIds, validateBook, validateSnapshot } from './banks.js';
 
 const DB_NAME = 'examscribe';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const BANKS_STORE = 'banks';
 const RESULTS_STORE = 'results';
 
@@ -24,6 +24,7 @@ function openDb() {
         const store = db.createObjectStore(RESULTS_STORE, { keyPath: 'id', autoIncrement: true });
         store.createIndex('bankId', 'bankId');
       }
+      if (event.oldVersion < 3) db.createObjectStore('study', { keyPath: 'id' });
       if (event.oldVersion === 1) {
         const cursor = req.transaction.objectStore(BANKS_STORE).openCursor();
         cursor.onsuccess = () => {
@@ -120,7 +121,8 @@ export async function getBank(id) {
 export async function deleteBank(id) {
   const db = await openDb();
   await new Promise((resolve, reject) => {
-    const tx = db.transaction(BANKS_STORE, 'readwrite');
+    const tx = db.transaction([BANKS_STORE, 'study'], 'readwrite');
+    tx.objectStore('study').delete(id);
     tx.objectStore(BANKS_STORE).delete(id);
     tx.oncomplete = resolve;
     tx.onerror = () => reject(tx.error);
@@ -128,16 +130,36 @@ export async function deleteBank(id) {
   db.close();
 }
 
-// Quiz results tracking (per-question records for study analytics).
-export async function saveResult(result) {
+export async function getStudy(id) {
   const db = await openDb();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(RESULTS_STORE, 'readwrite');
-    tx.objectStore(RESULTS_STORE).add(result);
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
+  const req = db.transaction('study').objectStore('study').get(id);
   db.close();
+  return new Promise((resolve, reject) => {
+    req.onsuccess = () => resolve(req.result ?? { id, bookmarks: [], draft: null });
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Commit the result and remove its draft together. Reject stale quiz tabs.
+export async function saveStudy(study, previousSession, result = null) {
+  const db = await openDb();
+  const tx = db.transaction(['study', RESULTS_STORE], 'readwrite');
+  db.close();
+  return new Promise((resolve, reject) => {
+    const store = tx.objectStore('study');
+    const req = store.get(study.id);
+    let added;
+    req.onsuccess = () => {
+      if (req.result?.draft?.session !== previousSession) {
+        tx.abort();
+        return;
+      }
+      store.put(study);
+      if (result) added = tx.objectStore(RESULTS_STORE).add(result);
+    };
+    tx.oncomplete = () => resolve(added?.result);
+    tx.onabort = () => reject(tx.error ?? new Error('Quiz changed in another tab. Return home and resume.'));
+  });
 }
 
 export async function listResults(bankId) {
@@ -195,12 +217,12 @@ async function snapshotTransaction(snapshot) {
   const db = await openDb();
   try {
     return await new Promise((resolve, reject) => {
-      const stores = [BANKS_STORE, RESULTS_STORE];
+      const stores = [BANKS_STORE, RESULTS_STORE, 'study'];
       const tx = db.transaction(stores, snapshot ? 'readwrite' : 'readonly');
       const reads = {};
       tx.onabort = () => reject(tx.error || new Error('Backup transaction aborted.'));
       tx.oncomplete = () => resolve(snapshot || {
-        format: 'ExamScribe', version: 1,
+        format: 'ExamScribe', version: 2, study: reads.study.result,
         banks: reads.banks.result, results: reads.results.result,
       });
       try {

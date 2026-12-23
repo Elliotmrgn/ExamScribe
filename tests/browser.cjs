@@ -90,6 +90,98 @@ async function history(browser) {
   console.log('Migration, both modes, backup, restore and invalid input passed');
 }
 
+async function quizExperience(browser) {
+  const p = await pageFor(browser);
+  await p.addInitScript(() => { Math.random = () => 0; });
+  const q = {number:1, text:'Choose yes', answer:'A', explanation:'A is yes',
+    choices:[{key:'A',text:'Yes'}, {key:'B',text:'No'}],
+    image:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII='};
+  const book = {source:{fileName:'phase2.pdf'}, stats:{questions:3,answered:3,chapters:2},
+    chapters:[{number:1,title:'First',questions:[q]}, {number:2,title:'Second',questions:[
+      q,{...q,number:2,choices:[q.choices[0],{key:'B',text:'All of the above'}]}
+    ]}]};
+  await p.goto(base);
+  await p.setInputFiles('#importInput',{name:'bank.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))});
+  await p.click('#bankList .bank-item');
+  await p.uncheck('#allChapters');
+  assert.equal(await p.isDisabled('#startBtn'),true);
+  await p.check('#chapters input[value="2"]');
+  assert.equal(await p.textContent('#lengthBadge'),'2');
+  await p.click('#mixAnswers + .track');
+  await p.click('#shuffleToggle + .track');
+  await p.click('#startBtn');
+  await p.waitForSelector('#options .option');
+  assert.match(await p.textContent('[data-key="B"]'),/Yes/);
+  await p.keyboard.press('z');
+  await p.click('#zoomIn');
+  assert.equal(await p.locator('#largeImage').evaluate(el=>el.style.width),'150%');
+  await p.keyboard.press('Escape');
+  await p.keyboard.press('Shift+b');
+  await p.keyboard.press('f');
+  await p.keyboard.press('b');
+  assert.match(await p.textContent('#feedback'),/Correct!/);
+  await p.keyboard.press('ArrowRight');
+  assert.match(await p.textContent('[data-key="B"]'),/All of the above/);
+  await p.click('#leave');
+  await p.click('#bankList .bank-item');
+  await p.click('summary');
+  const download = p.waitForEvent('download');
+  await p.click('#backupAll');
+  const file = await (await download).path();
+  const restored = await pageFor(browser);
+  await restored.goto(base);
+  restored.once('dialog', d => d.accept());
+  await restored.setInputFiles('#restoreFile',file);
+  await restored.click('#bankList .bank-item');
+  await restored.click('#resume');
+  await restored.click('#nextFlag');
+  assert.equal(await restored.getAttribute('#bookmark','aria-pressed'),'true');
+  assert.match(await restored.textContent('[data-key="B"]'),/Yes/);
+  assert.match(await restored.textContent('#feedback'),/Correct!/);
+  await restored.close();
+  await p.click('#resume');
+  await p.waitForSelector('#nextFlag');
+  await p.reload();
+  await p.waitForSelector('#nextFlag');
+  assert.equal(await p.textContent('#qCount'),'Question 2 of 2');
+  await p.click('#nextFlag');
+  assert.equal(await p.getAttribute('#bookmark','aria-pressed'),'true');
+  assert.match(await p.textContent('#feedback'),/Correct!/);
+  await p.click('#nextBtn');
+  await p.click('#nextBtn');
+  await p.getByText('Results saved').waitFor();
+  await p.click('#retry');
+  await p.waitForSelector('#options .option');
+  assert.equal(await p.locator('#dots .dot').count(),1);
+  assert.match(await p.textContent('[data-key="B"]'),/All of the above/);
+  await p.click('[data-key="A"]');
+  await p.click('#nextBtn');
+  await p.getByText('Results saved').waitFor();
+  await p.goto(base);
+  await p.click('#bankList .bank-item');
+  await p.check('#onlyBookmarks');
+  assert.equal(await p.textContent('#lengthBadge'),'1');
+  await p.click('#modeTest');
+  await p.fill('#minutes','1');
+  await p.click('#startBtn');
+  await p.click('[data-key="A"]');
+  await p.click('#leave');
+  await p.click('#bankList .bank-item');
+  await p.click('#resume');
+  await p.waitForSelector('#options .selected');
+  await p.evaluate(() => {
+    const now = Date.now();
+    Date.now = () => now + 65000;
+  });
+  await p.getByText('Results saved').waitFor();
+  assert.match(await p.textContent('#resFrac'),/1 correct out of 1.*Time expired/);
+  const results = await p.evaluate(async () => (await import('./js/store.js')).listResults());
+  assert.equal(results.length,3);
+  assert.deepEqual(results[0].attempts[0].selected,['A']);
+  assert.equal(results[2].timedOut,true);
+  console.log('Chapters, shuffle, flags, shortcuts, zoom, resume, retry, bookmarks and timed expiry passed');
+}
+
 async function samples(browser) {
   for (const [prefix, expected] of [['David',[993,993,0,0]],['Jon',[1182,1172,9,1]],['Mike',[959,959,0,0]]]) {
     const file = fs.readdirSync('Example PDFs').find(f => f.startsWith(prefix));
@@ -135,6 +227,7 @@ async function samples(browser) {
   const browser = await chromium.launch({channel:'msedge'});
   try {
     await history(browser);
+    await quizExperience(browser);
     if (process.env.TEST_PDFS) await samples(browser);
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }

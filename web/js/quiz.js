@@ -1,9 +1,8 @@
 import { quizItems, correctKeys, isCorrect, isGradable, buildAttempts } from './grading.js';
-import { getBank, saveResult } from './store.js';
+import { getBank, getStudy, saveStudy, listResults } from './store.js';
 
 const params = new URLSearchParams(location.search);
 const bankId = params.get('bank');
-const mode = params.get('mode') === 'test' ? 'test' : 'practice';
 const count = Math.max(1, parseInt(params.get('count') || '20', 10) || 20);
 const shuffleWanted = params.get('shuffle') !== '0';
 const balance = params.get('balance') !== '0';
@@ -19,6 +18,10 @@ function die(msg) {
   loading.style.display = 'none';
   fatal.style.display = 'block';
   fatal.textContent = msg;
+  const home = document.createElement('a');
+  home.href = 'index.html';
+  home.textContent = ' Return home';
+  fatal.append(home);
   throw new Error(msg);
 }
 
@@ -34,6 +37,11 @@ function shuffle(arr) {
 // ---------- load bank ----------
 
 if (!bankId) die('Choose a bank on the home page first.');
+const study = bankId ? await getStudy(bankId).catch(err => die(err.message)) : {};
+const prior = study.draft;
+const draft = params.has('session') && params.get('session') === prior?.session ? prior : null;
+const mode = draft?.mode ?? (params.get('mode') === 'test' ? 'test' : 'practice');
+
 let book;
 try {
   book = await getBank(bankId);
@@ -47,10 +55,24 @@ modeBadge.textContent = mode === 'test' ? '📝 Test Mode' : '🎯 Practice Mode
 
 // ---------- build pool ----------
 
-const gradable = quizItems(book);
+if (params.has('session') && !draft) die('This quiz is no longer active.');
+const session = draft?.session ?? crypto.randomUUID();
+const bookmarks = new Set(study.bookmarks);
+const chapters = params.getAll('chapter');
+const all = quizItems(book);
+const byId = new Map(all.map(it => [it.q.id, it]));
+let gradable = all.filter(it => (!chapters.length || chapters.includes(String(it.chKey))) &&
+  (params.get('bookmarks') !== '1' || bookmarks.has(it.q.id)));
+if (params.has('retry') && !draft) {
+  const result = (await listResults(bankId)).find(r => String(r.id) === params.get('retry'));
+  const misses = new Set(result?.attempts?.filter(a => !a.correct).map(a => a.questionId));
+  gradable = all.filter(it => misses.has(it.q.id));
+}
+if (draft) gradable = all;
 if (!gradable.length) { die('This bank has no gradable questions.'); }
 
 function selectItems() {
+  if (params.has('retry')) return shuffle(gradable);
   let pool;
   if (balance) {
     // round-robin across chapters so every domain is represented
@@ -74,12 +96,61 @@ function selectItems() {
   return pool;
 }
 
-let items = selectItems();
-// answers[i] = Set of chosen keys; revealed[i] = practice-mode reveal state
-let answers = items.map(it => new Set(it.q.multiAnswer ? [] : null));
-let revealed = items.map(() => false);
-let idx = 0;
-let correctCount = 0, answeredCount = 0;
+const items = draft ? draft.items.map(i => byId.get(i.id)) : selectItems();
+if (items.some(it => !it)) die('This bank has changed. Start a new quiz.');
+if (!draft && prior && !confirm('Replace the unfinished quiz for this bank?')) {
+  location.replace('index.html');
+  die('Kept your previous quiz.');
+}
+
+function choiceOrder(q) {
+  const keys = q.choices.map(c => c.key);
+  const dependent = /\b(above|below|preceding|following options|(?:both|either|neither|option|choice|answer)\s+[A-H]\b|[A-H]\s+(?:and|or)\s+[A-H]\b)/i;
+  return params.get('mix') === '1' && !/\b(?:choice|option|answer)\s+[A-H]\b/i.test(q.text) && !q.choices.some(c => dependent.test(c.text))
+    ? shuffle(keys) : keys;
+}
+
+const orders = items.map((it,i) => draft?.items[i].order ?? choiceOrder(it.q));
+const answers = items.map((_,i) => new Set(draft?.items[i].answers));
+const revealed = items.map((_,i) => draft?.items[i].revealed ?? false);
+const flags = items.map((_,i) => draft?.items[i].flag ?? false);
+let idx = draft?.index ?? 0;
+let answeredCount = revealed.filter(Boolean).length;
+let correctCount = items.filter((it,i) => revealed[i] && isCorrect(it,answers[i])).length;
+const minutes = mode === 'test' ? Math.min(1440, Math.max(0, Number(params.get('minutes')) || 0)) : 0;
+const deadline = draft?.deadline ?? (minutes ? Date.now() + minutes * 60000 : 0);
+const settings = draft?.settings ?? params.toString();
+history.replaceState(null, '', 'quiz.html?' + new URLSearchParams({bank:bankId, session}));
+
+// Serialize writes so rapid navigation cannot overwrite a newer answer.
+let pending = Promise.resolve(), previous = prior?.session, finished = false;
+function persist(result = null) {
+  const state = { id:bankId, bookmarks:[...bookmarks], draft:result ? null : {
+    session, mode, settings, deadline, index:idx,
+    items:items.map((it,i) => ({
+      id:it.q.id, order:orders[i], answers:[...answers[i]], revealed:revealed[i], flag:flags[i],
+    })),
+  }};
+  pending = pending.catch(() => {}).then(async () => {
+    const id = await saveStudy(state, previous, result);
+    previous = session;
+    $('draftError').textContent = '';
+    return id;
+  });
+  pending.catch(err => { $('draftError').textContent = 'Could not save progress. ' + err.message; });
+  return pending;
+}
+
+function displayKeys(i, keys) {
+  return [...keys].map(key => items[i].q.choices[orders[i].indexOf(key)]?.key ?? key).join(', ');
+}
+
+function sourceNote(i) {
+  const choices = items[i].q.choices;
+  if (orders[i].every((key,j) => key === choices[j].key)) return '';
+  const labels = orders[i].map((key,j) => choices[j].key + ' = original ' + key);
+  return '<div class="help">Shuffled answers · ' + escapeHtml(labels.join(' · ')) + '</div>';
+}
 
 bookSub.textContent = `${items.length} questions · ${new Set(items.map(i => i.chKey)).size} chapters`;
 
@@ -90,6 +161,7 @@ function renderDots() {
   items.forEach((it, i) => {
     const d = document.createElement('div');
     d.className = 'dot';
+    if (flags[i]) d.classList.add('flagged');
     if (answers[i].size) d.classList.add('answered');
     if (i === idx) d.classList.add('current');
     if (revealed[i]) d.classList.add(isCorrect(it, answers[i]) ? 'correct' : 'wrong');
@@ -101,6 +173,15 @@ function renderDots() {
 }
 
 function render() {
+  if (finished) return;
+  persist();
+  const marked = bookmarks.has(items[idx].q.id);
+  $('bookmark').textContent = marked ? '★ Bookmarked' : '☆ Bookmark';
+  $('bookmark').setAttribute('aria-pressed', marked);
+  $('flag').textContent = flags[idx] ? '⚑ Flagged' : '⚑ Flag';
+  $('flag').setAttribute('aria-pressed', flags[idx]);
+  $('nextFlag').hidden = !flags.some(Boolean);
+  $('nextFlag').textContent = 'Next flag (' + flags.filter(Boolean).length + ')';
   const it = items[idx];
   const q = it.q;
   qBar.style.width = `${Math.round(((idx + 1) / items.length) * 100)}%`;
@@ -121,11 +202,13 @@ function render() {
 
   const locked = mode === 'practice' && revealed[idx];
 
-  for (const ch of q.choices) {
+  for (const [pos,key] of orders[idx].entries()) {
+    const ch = q.choices.find(c => c.key === key);
+    const label = q.choices[pos].key;
     const opt = document.createElement('div');
     opt.className = 'option';
-    opt.dataset.key = ch.key;
-    opt.innerHTML = `<div class="key">${escapeHtml(ch.key)}</div><div>${escapeHtml(ch.text)}</div>`;
+    opt.dataset.key = label;
+    opt.innerHTML = `<div class="key">${escapeHtml(label)}</div><div>${escapeHtml(ch.text)}</div>`;
     if (answers[idx].has(ch.key)) opt.classList.add('selected');
     if (locked) {
       const ck = correctKeys(it);
@@ -143,6 +226,8 @@ function render() {
   const last = idx === items.length - 1;
   nextBtn.textContent = last ? (mode === 'test' ? 'Finish ✓' : 'See results ✓') : 'Next →';
   renderDots();
+  const active = dots.children[idx];
+  if (active) dots.scrollTop = active.offsetTop - dots.offsetTop - dots.clientHeight / 2;
   updateScoreChip();
 }
 
@@ -151,6 +236,7 @@ function escapeHtml(s) {
 }
 
 function onChoice(key) {
+  if (finished || expired()) return;
   if (mode === 'practice' && revealed[idx]) return;
   const it = items[idx];
   if (it.q.multiAnswer) {
@@ -176,10 +262,11 @@ function reveal() {
 function showFeedback(it) {
   const ok = isCorrect(it, answers[idx]);
   feedback.className = `feedback show ${ok ? 'good' : 'bad'}`;
-  const your = [...answers[idx]].join(', ') || '(none)';
+  const your = displayKeys(idx, answers[idx]) || '(none)';
   feedback.innerHTML = `
-    <div class="verdict">${ok ? '✓ Correct!' : `✗ Incorrect — answer: ${escapeHtml([...correctKeys(it)].join(', '))}`}</div>
+    <div class="verdict">${ok ? '✓ Correct!' : `✗ Incorrect — answer: ${escapeHtml(displayKeys(idx, correctKeys(it)))}`}</div>
     <div class="explain-label">Your answer: ${escapeHtml(your)}</div>
+    ${sourceNote(idx)}
     ${it.q.explanation ? `<div class="explain-label">Explanation</div><div class="explain">${escapeHtml(it.q.explanation)}</div>` : ''}`;
 }
 
@@ -234,19 +321,28 @@ function missItems() {
       chapter: it.chTitle,
       number: it.q.number,
       text: it.q.text,
-      yours: [...answers[i]].join(', ') || '(no answer)',
-      correct: [...correctKeys(it)].join(', '),
+      note: sourceNote(i),
+      yours: displayKeys(i, answers[i]) || '(no answer)',
+      correct: displayKeys(i, correctKeys(it)),
       explanation: it.q.explanation,
     }));
 }
 
-async function finishTest() {
+async function finishTest(timedOut = false) {
+  if (finished) return;
+  const flagged = flags.filter(Boolean).length;
   let skipped = 0;
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     if (isGradable(it) && !answers[i].size) skipped++;
   }
-  if (skipped > 0 && !(await askConfirm(`${skipped} question(s) have no answer selected. Finish anyway?`))) return;
+  if (!timedOut && (skipped || flagged) &&
+      !(await askConfirm(`${skipped} unanswered · ${flagged} flagged. Finish anyway?`))) return;
+  if (finished) return;
+  if (timedOut) {
+    $('confirmCancel').click();
+    $('viewer').close();
+  }
   for (let i = 0; i < items.length; i++) {
     const it = items[i];
     if (isGradable(it) && !revealed[i]) {
@@ -255,12 +351,15 @@ async function finishTest() {
       if (isCorrect(it, answers[i])) correctCount++;
     }
   }
-  await showResults();
+  await showResults(timedOut);
 }
 
 function finishPractice() { showResults(); }
 
-async function showResults() {
+async function showResults(timedOut = false) {
+  if (finished) return;
+  finished = true;
+  clearInterval(timer);
   quizArea.style.display = 'none';
   resultsArea.style.display = 'block';
   const gradeableCount = items.filter(isGradable).length;
@@ -270,6 +369,7 @@ async function showResults() {
   pctEl.className = `pct ${pct >= 70 ? 'pass' : 'fail'}`;
   $('resFrac').textContent = `${correctCount} correct out of ${gradeableCount} graded question${gradeableCount === 1 ? '' : 's'}`;
 
+  if (timedOut) $('resFrac').textContent += ' · Time expired';
   const rows = chapterBreakdown();
   const tbody = $('resTable').querySelector('tbody');
   tbody.innerHTML = '';
@@ -293,6 +393,7 @@ async function showResults() {
       div.innerHTML = `
         <div class="qline">#${escapeHtml(m.number)} · ${escapeHtml(m.chapter)} — ${escapeHtml(m.text.slice(0, 140))}${m.text.length > 140 ? '…' : ''}</div>
         <div class="answers">Your answer: <b class="no">${escapeHtml(m.yours)}</b> · Correct: <b class="yes">${escapeHtml(m.correct)}</b></div>
+        ${m.note}
         ${m.explanation ? `<details><summary>Explanation</summary><div class="expl">${escapeHtml(m.explanation)}</div></details>` : ''}`;
       missEl.appendChild(div);
     }
@@ -301,7 +402,8 @@ async function showResults() {
   const status = $('saveStatus');
   status.textContent = 'Saving…';
   try {
-    await saveResult({
+    const resultId = await persist({
+      timedOut,
       attempts: buildAttempts(items, answers, revealed),
       bankId,
       bankName: book.source.fileName || book.source.title || '',
@@ -310,21 +412,84 @@ async function showResults() {
       perChapter: rows,
     });
     status.textContent = 'Results saved';
+    $('retry').hidden = !misses.length;
+    $('retry').onclick = () => {
+      location.href = 'quiz.html?' + new URLSearchParams({bank:bankId, retry:resultId});
+    };
   } catch (err) { status.textContent = 'Results could not be saved: ' + err.message; }
 }
 
-$('retakeBtn').addEventListener('click', () => {
-  items = selectItems();
-  answers = items.map(it => new Set(it.q.multiAnswer ? [] : null));
-  revealed = items.map(() => false);
-  idx = 0; correctCount = 0; answeredCount = 0;
-  resultsArea.style.display = 'none';
-  quizArea.style.display = 'block';
+$('retakeBtn').onclick = async () => {
+  await pending;
+  location.href = 'quiz.html?' + new URLSearchParams(settings);
+};
+
+$('leave').onclick = async () => {
+  try {
+    await pending;
+    if (!finished) location.href = 'index.html';
+  } catch { /* keep the visible save error */ }
+};
+$('flag').onclick = () => { flags[idx] = !flags[idx]; render(); };
+$('nextFlag').onclick = () => {
+  for (let n = 1; n <= items.length; n++) {
+    const target = (idx + n) % items.length;
+    if (flags[target]) { idx = target; render(); break; }
+  }
+};
+$('bookmark').onclick = () => {
+  const id = items[idx].q.id;
+  if (bookmarks.has(id)) bookmarks.delete(id);
+  else bookmarks.add(id);
   render();
+};
+
+let zoom;
+function setZoom(value) {
+  zoom = Math.min(4, Math.max(1,value));
+  $('largeImage').style.width = zoom * 100 + '%';
+}
+qImg.onclick = () => {
+  if (!items[idx].q.image) return;
+  $('largeImage').src = qImg.src;
+  setZoom(1);
+  $('viewer').showModal();
+  $('viewport').scrollTo(0,0);
+};
+$('zoomIn').onclick = () => setZoom(zoom + 0.5);
+$('zoomOut').onclick = () => setZoom(zoom - 0.5);
+$('closeImage').onclick = () => $('viewer').close();
+
+document.addEventListener('keydown', e => {
+  if (finished || e.ctrlKey || e.altKey || e.metaKey || e.repeat ||
+      $('viewer').open || confirmModal.style.display === 'grid') return;
+  const key = e.key.toUpperCase();
+  if (key === 'ENTER' && e.target.tagName === 'BUTTON') return;
+  const pos = items[idx].q.choices.findIndex(c => c.key === key);
+  if (key === 'B' && e.shiftKey) $('bookmark').click();
+  else if (pos >= 0) onChoice(orders[idx][pos]);
+  else if (key === 'ARROWLEFT') prevBtn.click();
+  else if (key === 'ARROWRIGHT' && idx < items.length-1) nextBtn.click();
+  else if (key === 'F') $('flag').click();
+  else if (key === 'Z' || (key === 'ENTER' && e.target === qImg)) qImg.click();
+  else if (key === 'ENTER') (checkBtn.style.display === 'none' ? nextBtn : checkBtn).click();
+  else return;
+  e.preventDefault();
 });
 
-// ---------- go ----------
+function expired() {
+  if (!deadline || finished) return false;
+  const seconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+  $('clock').textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2,'0');
+  $('clock').classList.toggle('urgent', seconds <= 60);
+  if (!seconds) finishTest(true);
+  return !seconds;
+}
 
+// A cached page may hold a finished or replaced draft.
+window.addEventListener('pageshow', e => { if (e.persisted && !finished) location.reload(); });
+const timer = deadline ? setInterval(expired, 250) : null;
+document.addEventListener('visibilitychange', expired);
 loading.style.display = 'none';
 quizArea.style.display = 'block';
-render();
+if (!expired()) render();

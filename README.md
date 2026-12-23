@@ -58,16 +58,29 @@ results are stored in your browser's IndexedDB. No data leaves your machine.
 4. **Review your results** — the score, per-chapter breakdown, and missed-question review
    appear at the end, and the attempt is saved under *Recent results*.
 
+### Study controls
+
+- Select a bank to pick chapters, practice bookmarks or resume your unfinished quiz.
+  **Save & exit** waits for progress to save. Starting another quiz in that bank prompts
+  before replacing the previous one. Flags last for one quiz. Bookmarks persist across quizzes.
+- In Test mode, set a time limit in minutes or leave it at 0. Time continues while away.
+  Tests submit at expiry while open, or on resuming an expired test.
+- **Shuffle answer choices** is optional. Common order-dependent options keep their original
+  positions. Feedback shows the original letter mapping for shuffled questions.
+- **Retry misses** starts a practice quiz covering incorrect and skipped questions from
+  a result with answer history. Select an exhibit to enlarge it.
+- Use A–E to answer, arrows to navigate, F to flag, Shift+B to bookmark and Z for exhibits.
+  Enter checks or advances when a button does not have focus.
+
 ### Backups and history
 
 Use **Export bank** for one question bank. Under **Full backup and restore**, choose
-**Back up everything** to save all banks, quiz results and answer history to JSON.
-**Restore full backup** replaces all banks and results in the current browser after confirmation.
+**Back up everything** to save all banks, bookmarks, unfinished quizzes, results and answer history to JSON.
+**Restore full backup** replaces all stored study data in the current browser after confirmation.
 Keep a backup before changing browsers, clearing site data or restoring an older file.
 
 Existing banks upgrade automatically. Older summaries remain available. New completed
-quizzes record each graded question and the answers selected. Unfinished quizzes are lost
-on reload. PDF.js and its worker are included locally, so imports work without internet access.
+quizzes record each graded question and the answers selected. Each bank saves one unfinished quiz automatically. PDF.js and its worker are included locally, so imports work without internet access.
 
 ## Repository Layout
 

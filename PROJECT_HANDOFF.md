@@ -14,7 +14,7 @@ scrapes questions + answers + explanations (+ exhibit images) in the browser, th
 
 No backend or Node.js runtime required for the app. Pure static files served by a tiny Python server (needed only because
 browser fetch of local files / ES modules requires http). IndexedDB (`web/js/store.js`) stores banks and completed results.
-In-progress answers live in memory and are lost on reload. PDF.js 4.10.38 and its worker load
+One unfinished quiz per bank autosaves in IndexedDB. PDF.js 4.10.38 and its worker load
 locally from `web/vendor/pdfjs/` (npm pdfjs-dist, Apache 2.0). No CDN required.
 
 ## Scope decision (current)
@@ -31,9 +31,9 @@ contains three Sybex practice-test books:
 1. **Foundation and reliability (implemented 2026-12-23)** — fix known issues, verify PDF import,
    modularize JavaScript, add persistent question IDs and attempt history, migrate IndexedDB,
    support full backups and bundle PDF.js locally.
-2. **Quiz experience (next)** — chapter selection, timed exams, flags, bookmarks, answer shuffling,
+2. **Quiz experience (implemented 2026-12-23)** — chapter selection, timed exams, flags, bookmarks, answer shuffling,
    resume, retry misses, keyboard shortcuts and exhibit zoom.
-3. **Dashboard and statistics** — home redesign, trends, chapter mastery, coverage and history.
+3. **Dashboard and statistics (next)** — home redesign, trends, chapter mastery, coverage and history.
 4. **Bank management** — question browser, editor, import review and corrections, notes and collections.
 5. **Adaptive learning** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
 6. **Distribution and advanced features** — offline installation, desktop packaging, OCR and optional AI.
@@ -133,21 +133,30 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   status (answered/skipped/unchecked) and correctness. Bank ID, date and mode are on the parent.
   Ignore skipped and unchecked entries for future coverage metrics. Legacy summaries have no
   attempt details. Deleting a bank retains its history.
-- Full backup format `ExamScribe` v1 preserves bank and result IDs. Restore validates, asks
-  for confirmation, then replaces both stores in one transaction. Single-bank import uses a
-  content-based ID and carries no history. No persistent preferences or unfinished quizzes yet.
+- IndexedDB v3 adds `study` keyed by bank ID. Each row contains bookmarks and one nullable
+  draft. Saving a result clears its draft atomically. Bank deletion removes study state.
+  Full backup v2 includes all three stores. V1 backups restore with empty study state.
+  Single-bank exports include the original book only.
 
 ## Quiz design (web/js/quiz.js)
 
-- URL params: `?bank=<id>&mode=test|practice&count=N&shuffle=0|1&balance=0|1`.
+- Start parameters include bank, mode, count, shuffle, balance, repeated chapter keys, bookmarks,
+  mix and minutes. Retry uses a result ID and includes skipped or incorrect attempts in Practice.
+  After starting, the URL uses bank and session IDs. Resume restores the exact question and
+  choice order, index, flags, answers, revealed states and absolute deadline. An expired test
+  submits on resume if the page was closed. One active tab per quiz is recommended.
+- Answer shuffling defaults off. Store original keys for grading and attempts. Convert to displayed
+  letters for feedback and include a mapping for source explanations. The order-dependency check
+  is heuristic. Check unusual references when testing new books.
+- Shortcuts: A–E answer, arrows navigate, F flag, Shift+B bookmark, Z zoom, Enter check/advance.
 - **Selection:** balanced = round-robin over shuffled per-chapter pools; unbalanced = shuffle +
   slice. Both modes use `quizItems(book)` before selection and never append bonus cards.
 - **Practice:** single click reveals immediately (correct/wrong highlight + explanation + score
   chip); multi-answer items need a Check button.
-- **Test:** answer freely, navigate via dots, grade at end. Unanswered → in-page confirm modal
+- **Test:** answer freely, navigate via dots, grade at end. Unanswered or flagged → in-page confirm modal
   (native `confirm()` broke browser automation and looks out of place — do not reintroduce).
 - **Results:** big pct (pass ≥ 70%), per-chapter breakdown bars, missed-question review with
-  explanations, `saveResult` → IndexedDB → shown on index.html "Recent results".
+  explanations, `saveStudy` → IndexedDB → shown on index.html "Recent results".
 - multiAnswer grading = set equality; `answer === null` items excluded from test grading.
 
 ## Known issues / open tasks
@@ -235,3 +244,12 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
 - 2026-12-23: Removed explanation-only cards and star navigation. CCNA shows 1,172 playable
   questions out of 1,182 stored. Existing banks use the filter immediately. Edge tests passed
   for both modes, 20-question practice runs on all samples and retention of excluded data in backups.
+
+- 2026-12-23: Phase 1 committed as c29f4b7. Phase 2 started. Plan one resumable quiz per
+  bank, persistent bookmarks, quiz-local flags and absolute test deadlines.
+
+- 2026-12-23: Phase 2 implemented. Added chapter and bookmark filters, timed tests, flags,
+  choice shuffling, autosave/resume, retry misses, shortcuts and exhibit zoom. Fixed the length
+  slider losing its requested value after clearing chapter selection. Edge suite passed with
+  v1 migration, full backup of an active shuffled quiz restored in a fresh profile, reload,
+  timed expiry (simulated clock), retry and all three sample PDF imports. Phase 3 next.

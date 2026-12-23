@@ -1,5 +1,5 @@
-import { quizSummary } from './grading.js';
-import { exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
+import { quizItems, quizSummary } from './grading.js';
+import { getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
 const bankList = document.getElementById('bankList');
 const emptyBanks = document.getElementById('emptyBanks');
@@ -22,6 +22,83 @@ const resultsList = document.getElementById('resultsList');
 let selectedBankId = null;
 let selectedBook = null;
 let selectedMode = 'practice';
+
+const $ = id => document.getElementById(id);
+let desiredCount = 20;
+let available = [], bookmarks = new Set();
+
+function clearSelection() {
+  selectedBankId = selectedBook = null;
+  $('scope').hidden = $('resume').hidden = true;
+  startBtn.disabled = false;
+}
+
+function selectedChapters() {
+  return [...$('chapters').querySelectorAll('input:checked')].map(el => el.value);
+}
+
+function updateCount() {
+  const selected = new Set(selectedChapters());
+  const total = $('chapters').childElementCount;
+  $('allChapters').checked = selected.size === total;
+  $('allChapters').indeterminate = selected.size > 0 && selected.size < total;
+  const n = available.filter(it => selected.has(String(it.chKey)) &&
+    (!$('onlyBookmarks').checked || bookmarks.has(it.q.id))).length;
+  slider.disabled = startBtn.disabled = !n;
+  slider.max = Math.max(1, n);
+  slider.value = desiredCount;
+  maxLabel.textContent = `(max ${n})`;
+  badge.textContent = n ? slider.value : '0';
+}
+
+$('allChapters').onchange = () => {
+  for (const el of $('chapters').querySelectorAll('input')) el.checked = $('allChapters').checked;
+};
+$('scope').onchange = updateCount;
+
+async function selectBank(id, book) {
+  clearSelection();
+  selectedBankId = id;
+  selectedBook = book;
+  startBtn.disabled = true;
+  const study = await getStudy(id);
+  if (id !== selectedBankId) return;
+  available = quizItems(book);
+  bookmarks = new Set(study.bookmarks);
+  $('onlyBookmarks').checked = false;
+  $('bookmarkCount').textContent = '(' + available.filter(it => bookmarks.has(it.q.id)).length + ')';
+  const chapters = new Map();
+  for (const it of available) {
+    if (!chapters.has(it.chKey)) chapters.set(it.chKey, { title: it.chTitle, count: 0 });
+    chapters.get(it.chKey).count++;
+  }
+  $('chapters').replaceChildren();
+  for (const [key, chapter] of chapters) {
+    const label = document.createElement('label');
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.value = key;
+    checkbox.checked = true;
+    const count = document.createElement('small');
+    count.textContent = chapter.count;
+    label.append(checkbox, chapter.title, count);
+    $('chapters').append(label);
+  }
+  $('scope').hidden = false;
+  notice.style.display = 'none';
+  updateCount();
+
+  const draft = study.draft;
+  if (draft) {
+    const expired = draft.deadline && draft.deadline <= Date.now();
+    $('resume').textContent = expired ? 'Grade expired test' :
+      `Resume ${draft.mode} · question ${draft.index + 1} of ${draft.items.length}`;
+    $('resume').hidden = false;
+    $('resume').onclick = () => {
+      location.href = 'quiz.html?' + new URLSearchParams({ bank:id, session:draft.session });
+    };
+  }
+}
 
 // ---------- bank list ----------
 
@@ -47,20 +124,14 @@ async function refreshBanks() {
     item.addEventListener('click', e => {
       if (e.target.closest('.actions')) return;
       if (!bank.questions) { showError('This bank has no playable questions.'); return; }
-      selectedBankId = bank.id;
-      selectedBook = bank.book;
       document.querySelectorAll('.bank-item').forEach(b => b.classList.remove('selected'));
       item.classList.add('selected');
-      slider.max = bank.questions;
-      if (+slider.value > bank.questions) slider.value = bank.questions;
-      badge.textContent = slider.value;
-      maxLabel.textContent = `(max ${bank.questions})`;
-      notice.style.display = 'none';
+      selectBank(bank.id, bank.book).catch(err => showError(err.message));
     });
     item.querySelector('.remove').addEventListener('click', async () => {
-      if (!confirm('Remove this question bank from the cache?')) return;
+      if (!confirm('Remove this bank, its bookmarks and unfinished quiz? Completed results will remain.')) return;
       await deleteBank(bank.id);
-      if (selectedBankId === bank.id) { selectedBankId = null; selectedBook = null; }
+      if (selectedBankId === bank.id) clearSelection();
       refreshBanks();
     });
     item.querySelector('.export').addEventListener('click', () => exportBankJson(bank.book));
@@ -75,10 +146,11 @@ document.querySelectorAll('.mode').forEach(m => {
     document.querySelectorAll('.mode').forEach(x => x.classList.remove('selected'));
     m.classList.add('selected');
     selectedMode = m.dataset.mode;
+    $('timing').hidden = selectedMode !== 'test';
   });
 });
 
-slider.addEventListener('input', () => { badge.textContent = slider.value; });
+slider.addEventListener('input', () => { desiredCount = Number(slider.value); badge.textContent = slider.value; });
 
 // ---------- file selection & scraping ----------
 
@@ -121,13 +193,8 @@ async function handlePdf(file) {
     const id = await saveBank(book, file);
     const summary = quizSummary(book);
     setProgress(1, `Done — ${summary.questions} questions from ${summary.chapters} chapters.`);
-    selectedBankId = id;
-    selectedBook = book;
+    await selectBank(id, book);
     await refreshBanks();
-    slider.max = summary.questions;
-    slider.value = Math.min(20, summary.questions);
-    badge.textContent = slider.value;
-    maxLabel.textContent = `(max ${summary.questions})`;
     setTimeout(() => { progress.style.display = 'none'; }, 2500);
   } catch (err) {
     console.error(err);
@@ -159,13 +226,18 @@ importInput.addEventListener('change', async () => {
 
 startBtn.addEventListener('click', () => {
   if (!selectedBankId) { notice.style.display = 'block'; return; }
+  if (selectedMode === 'test' && !$('minutes').reportValidity()) return;
   const qs = new URLSearchParams({
+    minutes: selectedMode === 'test' ? $('minutes').value : '0',
+    mix: $('mixAnswers').checked ? '1' : '0',
+    bookmarks: $('onlyBookmarks').checked ? '1' : '0',
     bank: selectedBankId,
     mode: selectedMode,
     count: String(slider.value),
     shuffle: shuffleToggle.checked ? '1' : '0',
     balance: balanceToggle.checked ? '1' : '0',
   });
+  for (const key of selectedChapters()) qs.append('chapter', key);
   location.href = `quiz.html?${qs.toString()}`;
 });
 
@@ -193,6 +265,13 @@ async function refreshResults() {
         <div class="name">${escapeHtml(r.bankName || 'Question bank')}</div>
         <div class="meta">${r.mode === 'test' ? 'Test' : 'Practice'} · ${when} · <span style="color:${pct >= 70 ? 'var(--good)' : 'var(--bad)'};font-weight:700">${pct}%</span> (${r.correct}/${r.total})</div>
       </div>`;
+    if (r.attempts?.some(a => !a.correct)) {
+      const retry = document.createElement('button');
+      retry.className = 'btn';
+      retry.textContent = 'Retry misses';
+      retry.onclick = () => { location.href = 'quiz.html?' + new URLSearchParams({bank:r.bankId, retry:r.id}); };
+      div.append(retry);
+    }
     resultsList.appendChild(div);
   }
 }
@@ -218,9 +297,9 @@ restoreFile.onchange = async () => {
   backupStatus.textContent = '';
   try {
     const restored = await restoreAll(file, (banks, results) =>
-      confirm(`Replace ALL current banks and results with ${banks} banks and ${results} results? This cannot be undone.`));
+      confirm(`Replace ALL banks, bookmarks, unfinished quizzes and results with ${banks} banks and ${results} results? This cannot be undone.`));
     if (!restored) return;
-    selectedBankId = selectedBook = null;
+    clearSelection();
     backupStatus.textContent = 'Backup restored. Choose a bank to start.';
     await Promise.all([refreshBanks(), refreshResults()]);
   } catch (err) { showError('Restore failed: ' + err.message); }
@@ -228,3 +307,5 @@ restoreFile.onchange = async () => {
 
 refreshBanks().catch(err => showError(err.message));
 refreshResults();
+
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
