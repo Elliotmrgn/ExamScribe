@@ -1,36 +1,40 @@
 ---
 name: ExamScribe
-description: Light paper study workspace
+description: Cozy Bookstore study workspace
 colors:
-  bg: "#faf8f2"
-  panel: "#fffef9"
-  raised: "#f2f0e8"
-  border: "#d4d4c9"
-  text: "#202f31"
-  muted: "#56635f"
-  accent: "#23578b"
-  signal: "#137265"
-  bad: "#a03730"
+  bg: "#faf5eb"
+  panel: "#fffcf5"
+  raised: "#f2ebdc"
+  border: "#d5cbb8"
+  text: "#292d28"
+  muted: "#59594e"
+  accent: "#203b26"
+  signal: "#386344"
+  bad: "#a44236"
   good: "#17684b"
+  rust: "#b74724"
+  ochre: "#d99b32"
+  sage: "#a6b59a"
+  selected: "#f9e9cf"
   warn: "#8f570a"
 typography:
   heading:
-    fontFamily: "Georgia, Times New Roman, serif"
+    fontFamily: "Lora, Georgia, Times New Roman, serif"
     fontSize: "2.15rem"
     lineHeight: 1.22
-    fontWeight: 400
+    fontWeight: 600
   section:
-    fontFamily: "Georgia, Times New Roman, serif"
+    fontFamily: "Lora, Georgia, Times New Roman, serif"
     fontSize: "1.53rem"
     lineHeight: 1.35
-    fontWeight: 400
+    fontWeight: 600
   body:
-    fontFamily: "Segoe UI, system-ui, sans-serif"
+    fontFamily: "Source Sans 3, Segoe UI, system-ui, sans-serif"
     fontSize: "15px"
     lineHeight: 1.5
     fontWeight: 400
   question:
-    fontFamily: "Georgia, Times New Roman, serif"
+    fontFamily: "Source Sans 3, Segoe UI, system-ui, sans-serif"
     fontSize: "19px"
     lineHeight: 1.55
     fontWeight: 400
@@ -64,31 +68,35 @@ components:
     backgroundColor: "{colors.border}"
     height: "7px"
 ---
-# Design System: ExamScribe
+# ExamScribe | The Cozy Bookstore
 
-## Overview
+## Handoff | 2026-12-24
 
-**Creative North Star: "The study workbook"**
+Phase 1 foundations are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
-Warm paper and dark type give the study workspace a quiet reading surface. Serif headings mark the sections of the book. Blue ink marks controls and green traces performance.
+**Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
-The dashboard keeps progress and quiz setup together. The quiz gives the prompt more room, with the same paper and ink colors.
+### Delivered
 
-**Key Characteristics:**
+- Shared palette, type stacks, paper grain, selection, focus and annotation styles in `web/paper.css`. Dashboard, manager, quiz and install theme use these foundations. Existing page structure and study logic remain in place.
+- Variable fonts from google/fonts under ofl/lora, ofl/sourcesans3 and ofl/caveat. Each local family includes OFL.txt. The build now hashes TTF files as binary and the Windows launcher serves font/ttf. Regenerate with `python desktop/build.py --assets-only` after web edits.
+- Transparent hero illustration ready for Phase 2. Mango has a broad white blaze, pink nose, white paws and pale buff tabby patches with a ringed tail. Keep this likeness for future poses. Exclude reference photos and identification tags from the repository.
 
-- Warm paper with fine rules
-- Serif headings and prompts
-- Tabular figures for comparing scores
+![Mango sleeping on vintage books beside a mug and pothos](web/art/mango.png)
 
-## Colors
+### Verification and open issues
 
-Use the shared palette in `web/paper.css`. Blue identifies primary actions and keyboard focus. Chart green traces scores and fills mastery bars. Pair correct, incorrect and warning colors with words or numbers.
+- `python desktop/build.py --check` and `git diff --check` passed. Headless Edge loaded all three font faces and decoded the PNG locally. Static page shells showed no horizontal overflow at 504 and 1250 CSS pixels.
+- Node and Playwright were unavailable. Still test populated banks, keyboard focus, 375px screens, offline reload and the rebuilt Windows executable. Existing binaries have not been refreshed. Check the roughly 3 MB PNG cost before adding more poses.
+- Phase 2 should place Mango beside the resume action with empty alt text, make Import PDF prominent even with no bank, and show a bookshelf alongside progress. Keep existing setup options reachable. Review desktop and phone screenshots against the approved layout before Phase 3. Book covers and additional poses are pending.
 
-## Typography
+## Color and type
 
-Use Georgia for bank titles, section headings and questions. Segoe UI carries the dashboard, labels and answers. Keep figures aligned with tabular numerals and allow long titles to wrap.
+Forest green anchors titles and primary actions. Rust marks focus and editorial accents. Ochre underlines and sage details are decorative. Preserve words or symbols for grading states. Keep paper grain outside solid reading panels.
 
-## Layout
+Use Lora for headings and Source Sans 3 for questions, answers and controls. Reserve Caveat for short optional notes using `.annotation`. Use `.pencil-line` sparingly. Keep tabular figures and allow long titles to wrap.
+
+## Existing layout and behavior to preserve
 
 The dashboard occupies 92% of the viewport up to 1200px. Leave a 5% gap between progress and the setup pane. At 950px, metrics wrap to two columns. At 760px, stack progress, setup and history. At 550px, reduce quiz padding. The navigation wraps at 380px.
 
@@ -102,14 +110,14 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
 
 ## Components
 
-- **Start quiz** sits beside the setup heading. Its blue darkens on hover. Disabled buttons dim.
-- **Secondary buttons and inputs** share a pale fill and a fine rule. Keyboard focus uses a blue outline with a gap.
+- **Start quiz** sits beside the setup heading. Its green darkens on hover. Disabled buttons dim.
+- **Secondary buttons and inputs** share a pale fill and a fine rule. Keyboard focus uses a rust outline with a gap.
 - **Question labels** group chapter, page and question numbers above the prompt.
 - **Mastery bars** accompany numeric percentages. Keep the text visible when space is limited.
 
 - **Question manager** keeps filters and search results beside the reading pane on desktop.
   On small screens the results list sits above the selected question. The active result
-  uses the same blue tint as the selected bank. Review warnings use amber text on pale paper.
+  uses the same warm tint as the selected bank. Review warnings use amber text on pale paper.
 
 - **Study recommendation** sits between the progress totals and the score chart. Keep
   due, unseen and weak chapter counts together with one action to prepare the next set.

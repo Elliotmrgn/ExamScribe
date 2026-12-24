@@ -1,21 +1,52 @@
+@font-face {
+  font-family:"Lora";
+  src:url("fonts/lora/Lora.ttf") format("truetype");
+  font-weight:400 700;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Source Sans 3";
+  src:url("fonts/sourcesans3/SourceSans3.ttf") format("truetype");
+  font-weight:200 900;
+  font-display:swap;
+}
+@font-face {
+  font-family:"Caveat";
+  src:url("fonts/caveat/Caveat.ttf") format("truetype");
+  font-weight:400 700;
+  font-display:swap;
+}
 :root {
   color-scheme:light;
-  --bg:#faf8f2;
-  --panel:#fffef9;
-  --raised:#f2f0e8;
-  --border:#d4d4c9;
-  --text:#202f31;
-  --muted:#56635f;
-  --accent:#23578b;
-  --signal:#137265;
-  --bad:#a03730;
+  --bg:#faf5eb;
+  --panel:#fffcf5;
+  --raised:#f2ebdc;
+  --border:#d5cbb8;
+  --text:#292d28;
+  --muted:#59594e;
+  --accent:#203b26;
+  --signal:#386344;
+  --bad:#a44236;
   --good:#17684b;
   --warn:#8f570a;
-  --serif:Georgia,"Times New Roman",serif;
+  --rust:#b74724;
+  --ochre:#d99b32;
+  --sage:#a6b59a;
+  --selected:#f9e9cf;
+  --sans:"Source Sans 3","Segoe UI",system-ui,sans-serif;
+  --hand:Caveat,cursive;
+  --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.055' filter='url(%23grain)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  --serif:Lora,Georgia,"Times New Roman",serif;
   accent-color:var(--accent);
   caret-color:var(--accent);
   scrollbar-color:#a4aea9 var(--bg);
   font-variant-numeric:tabular-nums;
 }
-::selection { background:#cfe1ee; color:var(--text) }
-:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
+::selection { background:#f6daa8; color:var(--text) }
+:focus-visible { outline:3px solid var(--rust); outline-offset:3px }
+
+.annotation { font:600 1.3rem/1.3 var(--hand); color:var(--rust) }
+.pencil-line {
+  text-decoration:underline var(--ochre) .11em;
+  text-underline-offset:.16em;
+}

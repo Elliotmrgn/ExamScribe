@@ -9,7 +9,7 @@ textarea { resize:vertical; line-height:1.55 }
 #browser .heading { margin:6px 0 10px; font-size:.92rem }
 #rows { overflow:auto; min-height:115px; border-top:1px solid var(--border); scrollbar-gutter:stable }
 #rows button { display:block; width:100%; padding:13px 10px; text-align:left; border-bottom:1px solid var(--border); font-size:.94rem }
-#rows button[aria-current=true] { background:#e7eff6; color:var(--accent) }
+#rows button[aria-current=true] { background:var(--selected); color:var(--accent) }
 #rows button:focus-visible { outline-offset:-3px }
 #rows span { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
 #rows small { display:block; margin-bottom:4px }
@@ -18,7 +18,7 @@ textarea { resize:vertical; line-height:1.55 }
 #issues { padding:10px 12px; background:#fff1cf; color:#774500; margin-top:14px; border-radius:6px }
 #message:not(:empty) { color:var(--good); margin-bottom:10px }
 #location { font-size:.9rem; margin-top:5px }
-#prompt { font:1.27rem/1.5 var(--serif); margin:22px 0 14px }
+#prompt { font:1.27rem/1.5 var(--sans); margin:22px 0 14px }
 #prompt,#explanation,#answers p { white-space:pre-wrap }
 #answers p { padding:10px 0; border-bottom:1px solid var(--border) }
 #answers strong { color:var(--good); margin-left:12px; font-size:.85rem }

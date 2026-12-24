@@ -1,6 +1,6 @@
 :root {
-  font: 15px/1.5 "Segoe UI",system-ui,sans-serif;
-  background:var(--bg); color:var(--text); font-variant-numeric:tabular-nums;
+  font: 15px/1.5 var(--sans);
+  background:var(--bg) var(--paper); color:var(--text); font-variant-numeric:tabular-nums;
 
 }
 * { box-sizing:border-box }
@@ -15,7 +15,7 @@ button:disabled { opacity:.5; cursor:default }
 .btn,select { background:var(--raised); border:1px solid var(--border); border-radius:7px; padding:8px 12px; font-size: .9rem }
 .btn:hover,select:hover { border-color:var(--accent); color:var(--text) }
 .btn.primary,#resume { background:var(--accent); color:white; border-color:transparent; font-weight:700; width:100%; padding:12px; font-size:1rem }
-.btn.primary:hover,#resume:hover { background:#163e66 }
+.btn.primary:hover,#resume:hover { background:#12291a }
 .link,summary { color:var(--accent); font-size:.91rem }
 .link:hover { text-decoration:underline }
 header { border-bottom:1px solid var(--border); background:var(--panel) }
@@ -30,7 +30,7 @@ aside { grid-column:2; grid-row:1 / span 2; border:1px solid var(--border); bord
 aside section { padding:22px }
 #startBtn { width:auto; padding:9px 18px; font-size:.95rem }
 #settings { border-top:1px solid var(--border) }
-.brand,h1,h2 { font-family:var(--serif); font-weight:normal }
+.brand,h1,h2 { font-family:var(--serif); font-weight:600; color:var(--accent) }
 .brand { font-size:1.62rem; font-weight:bold }
 h1 { font-size:2.15rem; line-height:1.22; letter-spacing:-.023em; overflow-wrap:anywhere; text-wrap:balance }
 h2 { font-size:1.53rem; letter-spacing:-.015em; line-height:1.35 }
@@ -76,7 +76,7 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 .misses .right { display:none }
 #bankList { max-height:230px;overflow:auto;margin:14px -4px 8px;padding:4px }
 .bank-item { padding:9px 10px; border-radius:7px; border:1px solid transparent; flex-wrap:wrap; cursor:pointer }
-.bank-item.selected { background:#e7eff6; border-color:#819fb8 }
+.bank-item.selected { background:var(--selected); border-color:var(--rust) }
 .bank-item:hover { border-color:var(--accent) }
 .body { flex:1 1 100%; text-align:left; min-width:0; overflow-wrap:anywhere }
 .name { font-weight:600; font-size:.94rem }
@@ -94,7 +94,7 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 #backup p,.setting { margin-bottom:10px }
 .modes { gap:4px; padding:4px; background:var(--raised); border-radius:9px }
 .mode { flex:1; padding:8px 0; color:var(--muted); border-radius:6px;font-weight:600 }
-.mode.selected { background:#fffef9;color:var(--accent); box-shadow:0 1px 3px #27312c26 }
+.mode.selected { background:var(--panel);color:var(--accent); box-shadow:0 1px 3px #27312c26 }
 #chapters { max-height:168px;overflow:auto;margin:8px 0 }
 #chapters label { display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:.9rem }
 #chapters small { margin-left:auto }
@@ -143,7 +143,7 @@ main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
 #bankList:empty { display:none }
 #emptyBanks { margin-top:10px }
 #welcome:not([hidden]) + .workspace #browseBtn { background:var(--accent); color:white }
-#historyCount { font-family:"Segoe UI",system-ui,sans-serif }
+#historyCount { font-family:var(--sans) }
 @media(prefers-reduced-motion:no-preference) {
   .track:before { transition:transform .16s ease-out }
 }

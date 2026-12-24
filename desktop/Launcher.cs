@@ -17,7 +17,7 @@ static class Launcher {
     static readonly Dictionary<string,byte[]> Files = new Dictionary<string,byte[]>();
     static readonly Dictionary<string,string> Types = new Dictionary<string,string> {
         {".html","text/html; charset=utf-8"}, {".css","text/css"}, {".js","text/javascript"},
-        {".mjs","text/javascript"}, {".png","image/png"}, {".gz","application/gzip"},
+        {".mjs","text/javascript"}, {".ttf","font/ttf"}, {".png","image/png"}, {".gz","application/gzip"},
         {".webmanifest","application/manifest+json"}
     };
 
