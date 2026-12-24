@@ -88,13 +88,21 @@ Phases 1 and 2 are in place on `design/cozy-bookstore`. Main was the starting po
 
 - `python desktop/build.py --check` and `git diff --check` passed. Headless Edge loaded all three font faces and decoded the PNG locally. Static page shells showed no horizontal overflow at 504 and 1250 CSS pixels.
 - Node and Playwright were unavailable. Still test populated banks, keyboard focus, 375px screens, offline reload and the rebuilt Windows executable. Existing binaries have not been refreshed. Check the roughly 3 MB PNG cost before adding more poses.
+### Approved illustration direction | Cozy Ink
+
+Use Mango in `web/art/mango.png` as the model for all future poses and spot art. Use rounded pine outlines, white space, pale apricot markings, sage, terracotta and small golden accents. Use light print dots in shadow areas only. Avoid dense fur rendering. Keep active quiz pages quiet. Future poses are pending.
+
+The shelf uses original inline SVGs in `web/js/covers.js`. The saved bank ID picks one of six paper colors. Title keywords can select network, key or cloud art. Other titles deterministically select a sprout, mug, landscape, moon or open book. This works entirely locally and does not require a catalog, ISBN or inference. Designs can repeat. Keep titles as text nodes, with up to three lines on the cover and the full name beneath. A renamed title or a new bank ID may change the design.
+
+Edge smoke checks at 1150 and 510 pixels covered five synthetic books, reversed order, shelf expansion, shared title prefixes, Japanese and long titles. No horizontal page overflow. The screenshot below predates Cozy Ink.
+
 ### Phase 2 | Home screen and navigation
 
 ![Edge desktop preview with synthetic study data](docs/cozy-bookstore.png)
 
 - The header opens the existing PDF picker. More import options leads to OCR, JSON and backup controls. With no saved books, My books also leads to import.
 - The selected bank drives the hero, coverage, answer accuracy and quiz scores. A draft exposes Resume or Grade expired test. Start a new quiz jumps to the existing setup form. Mango is decorative and stays below the actions on phones.
-- The shelf shows three books initially. View all expands in place. The ribbon and pressed state identify selection. Covers use the first title token and simple line art. The full name appears below. Selection moves focus to the study actions.
+- The shelf shows three books initially. View all expands in place. The ribbon and pressed state identify selection. The full name appears below. Selection moves focus to the study actions.
 - Desktop uses a two-column shelf and progress spread. At 760px and below the layout stacks, with setup before the detailed metrics. Keep title wrapping and the separate mobile navigation row.
 - Files to start with are `web/index.html`, `web/dashboard.css`, `web/js/index.js` and `web/js/dashboard.js`. Refresh `web/assets.js` after edits.
 
@@ -102,7 +110,7 @@ Phases 1 and 2 are in place on `design/cozy-bookstore`. Main was the starting po
 
 - Reviewed Edge renders at 1280px and in a 390px frame using an isolated temporary profile and synthetic data. Fixed a stranded tools icon and a hard-to-find fourth book. Tested the empty state, picker trigger with a stub, draft visibility, expansion, bank selection, a long filename, missing accuracy, setup navigation, 12 score points and history filtering.
 - Full Playwright regression, actual PDF import, resuming through grading, offline reload and a fresh portable build still need verification. The screenshot uses sample scores. It is outside the packaged web assets.
-- Next checkpoint is visual approval. Phase 3 covers library and import refinements. Improve cover titles for books sharing a first word, add richer artwork and keep the selected book visible when collapsing a large shelf. Other Mango poses remain pending.
+- Next checkpoint is visual approval. Phase 3 covers library and import refinements. Keep the selected book visible when collapsing a large shelf. Other Mango poses remain pending.
 
 ## Color and type
 

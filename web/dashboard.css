@@ -210,18 +210,16 @@ nav .importPdf:hover { background:var(--selected) }
 #progressSummary .plot { height:120px }
 #bankList { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:12px -6px 0; padding:8px 6px 14px;  }
 .bank-item { flex-direction:column; align-items:stretch; cursor:pointer; min-width:0 }
-.bank-item .body { flex:none; width:100% }
+.bank-item .body { container-type:inline-size; flex:none; width:100% }
 .cover {
   position:relative; display:flex; flex-direction:column; justify-content:space-between; align-items:center;
-  padding:14% 10% 16% 14%; aspect-ratio:3/4; color:#fff1c9; border-radius:6px 3px 3px 6px;
-  background:linear-gradient(90deg,#0004,transparent 4%,#fff2 6%,#0003 8%,transparent 10%), var(--paper), var(--cloth,#254c39);
+  padding:15% 10% 14% 14%; aspect-ratio:3/4; color:var(--accent); border-radius:6px 3px 3px 6px;
+  background:linear-gradient(90deg,#0004,transparent 4%,#fff2 6%,#0003 8%,transparent 10%), radial-gradient(#203b2626 .6px, transparent .9px) bottom / 4px 4px repeat-x, var(--paper), var(--cloth);
   box-shadow:inset 0 -4px #0003,0 3px 5px #43290830;
 }
-.bank-item:nth-child(3n+2) { --cloth:#983f24 }
-.bank-item:nth-child(3n) { --cloth:#344e69 }
-.cover:before { content:""; position:absolute; inset:5% 6% 7% 11%; border:3px double #ebd196b0 }
+.cover:before { content:""; position:absolute; inset:5% 6% 7% 11%; border:2px solid #203b2680; border-radius:4px }
 .selected .cover:after { content:""; position:absolute; left:14%; bottom:-10px; width:12%; height:17%; background:#b44221; clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%) }
-.coverTitle { font:600 clamp(1rem,2vw,1.6rem)/1.2 var(--serif); text-align:center; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.coverTitle { font:600 clamp(.94rem,11cqi,1.6rem)/1.2 var(--serif); text-align:center; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden }
 .cover svg { width:90%; margin-top:auto }
 .bank-item .name { margin-top:17px; line-height:1.25 }
 .bank-item .actions { gap:6px 12px; font-size:.9rem }
@@ -250,13 +248,11 @@ main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; ma
   .heroActions { margin-top:16px }
   #progressSummary { padding:20px 0 0; border:0; border-top:1px solid var(--border) }
   #bankList { grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr)) }
-  .coverTitle { font-size:1.2rem }
+
   .workspace aside { order:-1; margin:0 0 24px }
 }
 
-#bankList:not(.expanded) .bank-item:nth-child(n+4),.cover g { display:none }
-[data-motif=nodes] .nodes,[data-motif=nodes] .nodes g,
-[data-motif=key] .key,[data-motif=hills] .hills { display:block }
+#bankList:not(.expanded) .bank-item:nth-child(n+4) { display:none }
 #bankTitle:not(.long) {
   text-decoration:none;
   background:linear-gradient(179deg,transparent 32%,var(--ochre) 35% 58%,transparent 62%) left bottom / 72% .2em no-repeat;

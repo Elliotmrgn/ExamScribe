@@ -1,3 +1,4 @@
+import { bookCover } from './covers.js';
 import { setupModel } from './tutor.js';
 import { studyPlan, focusPool, recommendation } from './adaptive.js';
 import { initProfiles, showWeights, previewWeights, testReady, testChapters } from './profiles.js';
@@ -213,24 +214,13 @@ async function refreshBanks() {
     item.className = 'bank-item' + (bank.id === selectedBankId ? ' selected' : '');
     item.dataset.id = bank.id;
     const title = (bank.fileName || bank.title || bank.id).replace(/\.pdf$/i,'');
-    item.dataset.motif = /security|cyber/i.test(title) ? 'key' :
-      /network|ccna/i.test(title) ? 'nodes' : 'hills';
+    const cover = bookCover(title, bank.id);
+    item.style.setProperty('--cloth',cover.color);
     item.innerHTML = `
       <button class="body" type="button">
         <span class="cover" aria-hidden="true">
           <span class="coverTitle"></span>
-          <svg viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="1.6">
-            <g class="nodes">
-              <path d="M16 41 50 11 84 41ZM50 11V49"/>
-              <g fill="currentColor"><circle cx="16" cy="41" r="6"/><circle cx="84" cy="41" r="6"/><circle cx="50" cy="11" r="6"/><circle cx="50" cy="49" r="6"/></g>
-            </g>
-            <g class="key">
-              <path stroke-width="4" d="M50 31V56M50 44H60M50 52H58M40 14A10 10 0 0 1 60 14A9 9 0 1 1 50 28A9 9 0 1 1 40 14Z"/>
-              <path d="M21 22H9M25 12 15 6M25 32 15 38M79 22H91M75 12 85 6M75 32 85 38"/>
-            </g>
-            <g class="hills"><circle cx="50" cy="22" r="14"/>
-            <path d="M5 49 33 18 66 51M39 49 71 14 96 49M5 51H96M25 56H75"/></g>
-          </svg>
+          ${cover.svg}
         </span>
         <span class="name"></span>
         <span class="meta">${bank.questions} questions / ${bank.chapters} chapters</span>
@@ -253,7 +243,7 @@ async function refreshBanks() {
       item.querySelector('.actions').append(review);
     }
     item.querySelector('.name').textContent = title;
-    item.querySelector('.coverTitle').textContent = title.split(/[ _]+/)[0];
+    item.querySelector('.coverTitle').textContent = cover.label;
     item.addEventListener('click', e => {
       if (e.target.closest('.actions')) return;
 
