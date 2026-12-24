@@ -56,7 +56,27 @@ results are stored in your browser's IndexedDB. No data leaves your machine.
    to shuffle and/or balance across chapters.
 3. **Start the quiz** and work through it.
 4. **Review your results** — the score, per-chapter breakdown, and missed-question review
-   appear at the end, and the attempt is saved under *Recent results*.
+   appear at the end, and the attempt is saved under *Quiz history*.
+
+### Study progress
+
+The dashboard remembers the selected bank on this browser. It shows the last 12 quiz
+scores and four measures for the selected bank.
+
+- **Overall score** divides all correct answers by all graded questions across completed
+  quizzes. Skips and unchecked answers count toward the denominator.
+- **Coverage** counts each playable question once after you submit an answer.
+- **First try** shows how often your first submitted answer was correct.
+- **Accuracy** counts every submitted answer, including repeats.
+
+**Chapter mastery** uses the latest submitted answer for each question you have tried.
+Check coverage alongside mastery to see how much of a chapter the score represents.
+Choose **Practice** on a chapter row to configure a quiz for that chapter.
+
+Filter **Quiz history** by bank scope or mode. Open a result to review answers, show
+only mistakes or retry misses. Review uses original choice letters, including for shuffled
+quizzes. Legacy summaries still contribute to overall score and trends. They have no
+individual answers for coverage, accuracy or mastery.
 
 ### Study controls
 
@@ -86,9 +106,13 @@ quizzes record each graded question and the answers selected. Each bank saves on
 
 ```
 web/                  The web app (current)
-  index.html          Home: banks, scraping, quiz settings, recent results
+  index.html          Home: banks, scraping, quiz settings, progress and history
   quiz.html           Quiz runner (Practice & Test modes)
   js/scraper.js       PDF text extraction + question/answer/chapter matching
+  dashboard.css       Responsive dashboard layout
+  paper.css           Shared study workspace colors and fonts
+  js/analytics.js     Progress and mastery calculations
+  js/dashboard.js     Interactive chart, chapter practice and history review
   js/index.js         Home page actions and backup controls
   js/quiz.js          Quiz selection, navigation and results
   js/grading.js       Answer checks and attempt records

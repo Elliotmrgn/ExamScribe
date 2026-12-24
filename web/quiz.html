@@ -4,26 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExamScribe — Quiz</title>
+<link rel="stylesheet" href="paper.css">
 <style>
   :root {
-    --bg: #0f1420;
-    --panel: #1a2233;
-    --panel-2: #212b40;
-    --border: #2e3a54;
-    --text: #e8edf7;
-    --muted: #9aa7bd;
-    --accent: #4f8cff;
-    --accent-2: #7c5cff;
-    --good: #34d399;
-    --warn: #fbbf24;
-    --bad: #f87171;
+    --panel-2: var(--raised);
     --radius: 14px;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: radial-gradient(1200px 600px at 70% -10%, #1b2a4d 0%, var(--bg) 55%);
+    background: var(--bg);
     color: var(--text);
     min-height: 100vh;
   }
@@ -31,12 +22,12 @@
   header {
     display: flex; align-items: center; gap: 14px;
     padding: 14px 24px; border-bottom: 1px solid var(--border);
-    position: sticky; top: 0; background: rgba(15,20,32,.92); backdrop-filter: blur(6px);
+    position: sticky; top: 0; background:var(--panel);
     z-index: 5;
   }
   .logo {
     width: 34px; height: 34px; border-radius: 9px; flex: none;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    color:var(--accent);
     display: grid; place-items: center; font-weight: 800; font-size: 15px;
   }
   header .titles { flex: 1; min-width: 0; }
@@ -48,7 +39,7 @@
   }
   .score-chip {
     font-size: 13px; font-weight: 700; padding: 5px 10px; border-radius: 999px;
-    background: #16321f; border: 1px solid #2c5a3d; color: var(--good); white-space: nowrap;
+    background: #e3f1e7; border: 1px solid #87b89d; color: var(--good); white-space: nowrap;
   }
   main { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; }
 
@@ -60,7 +51,7 @@
   /* progress + navigator */
   .qprogress { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
   .qprogress .bar-outer { flex: 1; height: 6px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
-  .qprogress .bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .2s; }
+  .qprogress .bar { height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
   .qprogress .count { font-size: 13px; color: var(--muted); white-space: nowrap; }
   .dots { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
   .dot {
@@ -68,10 +59,10 @@
     background: var(--panel-2); color: var(--muted); font-size: 11.5px; font-weight: 700;
     display: grid; place-items: center; cursor: pointer;
   }
-  .dot.answered { background: #223050; border-color: var(--accent); color: var(--text); }
+  .dot.answered { background: #e4effa; border-color: var(--accent); color: var(--text); }
   .dot.current { outline: 2px solid var(--accent); }
-  .dot.correct { background: #16321f; border-color: var(--good); color: var(--good); }
-  .dot.wrong { background: #3a2230; border-color: var(--bad); color: var(--bad); }
+  .dot.correct { background: #e3f1e7; border-color: var(--good); color: var(--good); }
+  .dot.wrong { background: #ffede7; border-color: var(--bad); color: var(--bad); }
 
   /* question */
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
@@ -79,7 +70,7 @@
     font-size: 11.5px; color: var(--muted); background: var(--panel-2);
     border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
   }
-  .qtext { font-size: 15.5px; line-height: 1.55; margin-bottom: 16px; }
+  .qtext { font-family:var(--serif);font-size: 19px; line-height: 1.55; margin-bottom: 16px; }
   .qtext .hint { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
   .qimg { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 16px; }
 
@@ -97,12 +88,12 @@
     display: grid; place-items: center; font-weight: 800; font-size: 13px;
     background: var(--panel); border: 1px solid var(--border);
   }
-  .option.selected { border-color: var(--accent); background: #223050; }
+  .option.selected { border-color: var(--accent); background: #e4effa; }
   .option.selected .key { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .option.correct { border-color: var(--good); background: #14291d; }
-  .option.correct .key { background: var(--good); border-color: var(--good); color: #06281a; }
-  .option.wrong { border-color: var(--bad); background: #2e1a24; }
-  .option.wrong .key { background: var(--bad); border-color: var(--bad); color: #3a0a0a; }
+  .option.correct { border-color: var(--good); background: #e6f2e9; }
+  .option.correct .key { background: var(--good); border-color: var(--good); color: #ffffff; }
+  .option.wrong { border-color: var(--bad); background: #fff0ec; }
+  .option.wrong .key { background: var(--bad); border-color: var(--bad); color: #ffffff; }
   .options.locked .option { cursor: default; }
   .options.locked .option:hover { border-color: var(--border); }
   .options.locked .option.correct:hover { border-color: var(--good); }
@@ -110,8 +101,8 @@
 
   .feedback { margin-top: 16px; border-radius: 10px; padding: 14px 16px; font-size: 13.5px; line-height: 1.55; display: none; }
   .feedback.show { display: block; }
-  .feedback.good { background: #14291d; border: 1px solid #2c5a3d; }
-  .feedback.bad { background: #2e1a24; border: 1px solid #5a2c3d; }
+  .feedback.good { background: #e6f2e9; border: 1px solid #87b89d; }
+  .feedback.bad { background: #fff0ec; border: 1px solid #d29a91; }
   .feedback .verdict { font-weight: 800; margin-bottom: 6px; }
   .feedback.good .verdict { color: var(--good); }
   .feedback.bad .verdict { color: var(--bad); }
@@ -126,7 +117,7 @@
     padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
   }
   .btn:hover { border-color: var(--accent); }
-  .btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); border: none; color: #fff; }
+  .btn.primary { background: var(--accent); border: none; color: #fff; }
   .btn.primary:hover { filter: brightness(1.1); }
   .btn:disabled { opacity: .45; cursor: not-allowed; }
   .btn.primary:disabled { filter: none; }
@@ -143,7 +134,7 @@
   table.breakdown th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
   table.breakdown td.bar-cell { width: 40%; }
   .mini-bar { height: 8px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
-  .mini-bar > div { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); }
+  .mini-bar > div { height: 100%; background: var(--accent); }
   .miss-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--panel-2); font-size: 13.5px; }
   .miss-item .qline { font-weight: 600; margin-bottom: 6px; }
   .miss-item .answers { color: var(--muted); margin-bottom: 6px; }
@@ -167,7 +158,7 @@
   .fatal { color: var(--bad); }
   .tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:16px }
   .tools .btn { padding:7px 12px; font-size:13px }
-  .tools [aria-pressed=true] { background:#40321b; color:#ffcf71; border-color:#dfad48 }
+  .tools [aria-pressed=true] { background:#fff1cf; color:#774500; border-color:#dfad48 }
   .dot.flagged { box-shadow:inset 0 -4px #ffbd44 }
   .dots { max-height:150px; overflow:auto; padding:4px }
   #clock { margin-left:auto; font-variant-numeric:tabular-nums; font-weight:700 }
@@ -180,12 +171,21 @@
   #largeImage { width:100%; display:block }
   .navrow { flex-wrap:wrap }
   [hidden] { display:none !important }
+  .qtext,.option,.explain,.miss-item { overflow-wrap:anywhere }
+  @media(max-width:550px) {
+    header { padding:10px; gap:6px }
+    header .sub { font-size:11px }
+    .mode-badge,.score-chip { padding:4px 6px; font-size:11px }
+    main { padding:16px 12px 48px }
+    .card { padding:14px }
+    .btn { padding:9px 12px }
+  }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">ES</div>
+  <div class="logo"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9l3 3 3-3h9v22h-9l-3 2-3-2H4zM16 8v21M8 12h5m-5 6h5m6-3 2 2 4-5"/></svg></div>
   <div class="titles">
     <div class="book" id="bookName">…</div>
     <div class="sub" id="bookSub"></div>

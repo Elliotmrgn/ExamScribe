@@ -33,8 +33,8 @@ contains three Sybex practice-test books:
    support full backups and bundle PDF.js locally.
 2. **Quiz experience (implemented 2026-12-23)** — chapter selection, timed exams, flags, bookmarks, answer shuffling,
    resume, retry misses, keyboard shortcuts and exhibit zoom.
-3. **Dashboard and statistics (next)** — home redesign, trends, chapter mastery, coverage and history.
-4. **Bank management** — question browser, editor, import review and corrections, notes and collections.
+3. **Dashboard and statistics (implemented 2026-12-23)** — home redesign, trends, chapter mastery, coverage and history.
+4. **Bank management (next)** — question browser, editor, import review and corrections, notes and collections.
 5. **Adaptive learning** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
 6. **Distribution and advanced features** — offline installation, desktop packaging, OCR and optional AI.
 
@@ -42,8 +42,11 @@ contains three Sybex practice-test books:
 
 | File | Role |
 |---|---|
-| `web/index.html`, `web/js/index.js` | Home page: bank list (select/delete/export), PDF scrape with progress, mode/count/shuffle/balance settings, Start → quiz.html, recent-results list. **Complete.** |
+| `web/index.html`, `web/js/index.js` | Home page: bank list (select/delete/export), PDF scrape with progress, mode/count/shuffle/balance settings, Start → quiz.html, selected-bank dashboard. |
 | `web/quiz.html`, `web/js/quiz.js` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
+| `web/js/analytics.js` | Pure score, unique coverage, first answer, all answers and latest-answer chapter metrics. |
+| `web/js/dashboard.js` | Interactive score series, chapter practice actions, filterable history with per-question review. |
+| `web/paper.css`, `web/dashboard.css` | Shared paper palette and responsive dashboard styles. |
 | `web/js/scraper.js` (~780 lines) | pdf.js-based scraper, ES module. All structural heuristics live here. |
 | `web/js/banks.js` | Question IDs, validation for single-bank and full backups. |
 | `web/js/grading.js` | Grading rules and per-question attempts. |
@@ -138,6 +141,22 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   Full backup v2 includes all three stores. V1 backups restore with empty study state.
   Single-bank exports include the original book only.
 
+## Phase 3 analytics
+
+- Home remembers the bank ID under `localStorage['examscribe.currentBank']` and falls
+  back to the newest playable bank. No database migration. All metrics derive from
+  completed results in the selected bank. Keep analytics independent of the setup filters.
+- Overall score = sum(correct) / sum(total). Trend plots the last 12 completed quizzes
+  chronologically. Both include older summaries. Accuracy, first-try accuracy, coverage
+  and chapter mastery only use submitted attempts matching current playable question IDs.
+  Repeated answers affect accuracy. Mastery uses each question's latest submitted answer.
+- History filters by selected/all banks and mode, ten results per page. Saved choice keys
+  refer to the original order. Review joins current question text by ID. Deleted banks retain
+  their result summaries and answer keys. When building the Phase 4 editor, consider how
+  changed prompts or answer keys should be represented in historical reviews.
+- User preference: light paper-like workspace with selected-bank progress and quiz setup
+  side by side on desktop. On mobile, top navigation jumps to setup or history.
+
 ## Quiz design (web/js/quiz.js)
 
 - Start parameters include bank, mode, count, shuffle, balance, repeated chapter keys, bookmarks,
@@ -156,7 +175,7 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
 - **Test:** answer freely, navigate via dots, grade at end. Unanswered or flagged → in-page confirm modal
   (native `confirm()` broke browser automation and looks out of place — do not reintroduce).
 - **Results:** big pct (pass ≥ 70%), per-chapter breakdown bars, missed-question review with
-  explanations, `saveStudy` → IndexedDB → shown on index.html "Recent results".
+  explanations, `saveStudy` → IndexedDB → shown in the home page quiz history.
 - multiAnswer grading = set equality; `answer === null` items excluded from test grading.
 
 ## Known issues / open tasks
@@ -253,3 +272,15 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   slider losing its requested value after clearing chapter selection. Edge suite passed with
   v1 migration, full backup of an active shuffled quiz restored in a fresh profile, reload,
   timed expiry (simulated clock), retry and all three sample PDF imports. Phase 3 next.
+
+- Phase 3 started. The analytics module uses submitted answers for unique coverage and the
+  latest submitted answer per playable question for chapter mastery. Saved scores include
+  skipped questions. Historical summaries contribute to scores only. Run
+  `node tests/analytics.mjs` for the metric checks.
+- 2026-12-23: Phase 3 complete. Added selected-bank score trends, chapter mastery and practice
+  shortcuts, unique coverage, first-try and overall answer accuracy, full history filters and
+  per-question review. Applied the light paper theme to home and quiz views. Product and
+  visual conventions are in PRODUCT.md and DESIGN.md. Node metric tests and isolated Edge
+  regression suite passed, including bank switching, reload, filters, review, both quiz modes,
+  restore and all three PDF imports. Reviewed desktop and mobile captures with synthetic data.
+  Use CAPTURE_UI=1 with the browser tests to save optional screenshots under tools/.

@@ -59,7 +59,7 @@ async function history(browser) {
   await p.click('#confirmOk');
   await p.getByText('Results saved').waitFor();
   await p.goto(base);
-  await p.click('summary');
+  await p.click('#backup summary');
   const downloading = p.waitForEvent('download');
   await p.click('#backupAll');
   const path = await (await downloading).path();
@@ -107,8 +107,8 @@ async function quizExperience(browser) {
   assert.equal(await p.isDisabled('#startBtn'),true);
   await p.check('#chapters input[value="2"]');
   assert.equal(await p.textContent('#lengthBadge'),'2');
-  await p.click('#mixAnswers + .track');
-  await p.click('#shuffleToggle + .track');
+  await p.check('#mixAnswers');
+  await p.uncheck('#shuffleToggle');
   await p.click('#startBtn');
   await p.waitForSelector('#options .option');
   assert.match(await p.textContent('[data-key="B"]'),/Yes/);
@@ -120,11 +120,12 @@ async function quizExperience(browser) {
   await p.keyboard.press('f');
   await p.keyboard.press('b');
   assert.match(await p.textContent('#feedback'),/Correct!/);
+  if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/quiz.png'});
   await p.keyboard.press('ArrowRight');
   assert.match(await p.textContent('[data-key="B"]'),/All of the above/);
   await p.click('#leave');
   await p.click('#bankList .bank-item');
-  await p.click('summary');
+  await p.click('#backup summary');
   const download = p.waitForEvent('download');
   await p.click('#backupAll');
   const file = await (await download).path();
@@ -182,6 +183,58 @@ async function quizExperience(browser) {
   console.log('Chapters, shuffle, flags, shortcuts, zoom, resume, retry, bookmarks and timed expiry passed');
 }
 
+async function dashboard(browser) {
+  const p = await pageFor(browser);
+  await p.setViewportSize({width:1280,height:900});
+  await p.goto(base);
+  await p.waitForSelector('#welcome');
+  if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/empty.png'});
+  const chapters = ['Network fundamentals','Network access','IP connectivity','IP services','Security fundamentals','Automation and programmability'].map((title,i)=>({
+    title,number:i+1,questions:Array.from({length:20},(_,j)=>({
+      number:j+1,id:i+'-'+j,text:'Sample question '+j,answer:'A',choices:[{key:'A',text:'Yes'},{key:'B',text:'No'}],
+    }))
+  }));
+  const book = {source:{fileName:'CCNA Certification Practice Tests.pdf'},stats:{chapters:6,questions:120,answered:120},chapters};
+  const results = [9,12,10,14,16,13,15,17,14,18,16,19].map((correct,i)=>({
+    id:i+1,date:Date.UTC(2026,10,i+1),mode:i%2?'test':'practice',bankId:'demo',bankName:book.source.fileName,
+    total:20,correct,pct:5*correct,attempts:chapters[i%6].questions.map((q,j)=>({
+      questionId:q.id,correct:j<correct,expected:['A'],selected:[j<correct?'A':'B'],status:'answered',
+    }))
+  }));
+  p.on('dialog',d=>d.accept());
+  await p.setInputFiles('#restoreFile',{name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+    format:'ExamScribe',version:1,banks:[{id:'demo',book,savedAt:1}],results,
+  }))});
+  await p.waitForSelector('#overview');
+  assert.equal(await p.locator('.point').count(),12);
+  assert.equal(await p.locator('#mastery .chapterRow').count(),6);
+  if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/desktop.png',fullPage:true});
+  await p.setViewportSize({width:390,height:844});
+  if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/mobile.png'});
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
+  await p.getByText('Show more quizzes').click();
+  assert.equal(await p.locator('.result').count(),12);
+  await p.selectOption('#historyMode','test');
+  assert.equal(await p.locator('.result').count(),6);
+  await p.locator('.result summary').first().click();
+  await p.getByText('Show misses only').click();
+  assert.equal(await p.locator('article:visible').count(),1);
+  await p.locator('#mastery button').first().click();
+  assert.equal(await p.locator('#chapters :checked').count(),1);
+  const second = {...book, source:{fileName:'Second book.pdf'}};
+  await p.setInputFiles('#importInput',{name:'bank.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(second))});
+  await p.getByRole('heading',{name:'Second book'}).waitFor();
+  assert.equal(await p.textContent('#historyCount'),'0');
+  await p.selectOption('#historyBank','all');
+  assert.equal(await p.textContent('#historyCount'),'6');
+  await p.locator('#bankList .body').filter({hasText:'CCNA'}).click();
+  await p.waitForSelector('.point');
+  await p.reload();
+  await p.waitForSelector('.point');
+  assert.match(await p.textContent('#bankTitle'),/CCNA/);
+  console.log('Dashboard, history filters, review and chapter practice passed');
+}
+
 async function samples(browser) {
   for (const [prefix, expected] of [['David',[993,993,0,0]],['Jon',[1182,1172,9,1]],['Mike',[959,959,0,0]]]) {
     const file = fs.readdirSync('Example PDFs').find(f => f.startsWith(prefix));
@@ -202,6 +255,7 @@ async function samples(browser) {
     });
     assert.deepEqual([stats.questions,stats.answered,stats.noLetter,stats.unmatched],expected);
     assert.ok((await p.textContent('#bankList .meta')).startsWith(expected[1] + ' questions'));
+    if (prefix === 'Mike' && process.env.CAPTURE_UI) await p.screenshot({path:'tools/long.png'});
     await p.click('#startBtn');
     await p.waitForSelector('#options .option');
     assert.equal(await p.locator('#dots .dot').count(),20);
@@ -226,6 +280,7 @@ async function samples(browser) {
 (async () => {
   const browser = await chromium.launch({channel:'msedge'});
   try {
+    await dashboard(browser);
     await history(browser);
     await quizExperience(browser);
     if (process.env.TEST_PDFS) await samples(browser);

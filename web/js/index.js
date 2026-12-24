@@ -1,3 +1,4 @@
+import { renderDashboard } from './dashboard.js';
 import { quizItems, quizSummary } from './grading.js';
 import { getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
@@ -17,7 +18,7 @@ const progressLabel = document.getElementById('progressLabel');
 const errorMsg = document.getElementById('errorMsg');
 const shuffleToggle = document.getElementById('shuffleToggle');
 const balanceToggle = document.getElementById('balanceToggle');
-const resultsList = document.getElementById('resultsList');
+let library = [], results = [];
 
 let selectedBankId = null;
 let selectedBook = null;
@@ -88,6 +89,9 @@ async function selectBank(id, book) {
   notice.style.display = 'none';
   updateCount();
 
+  localStorage.setItem('examscribe.currentBank', id);
+  $('historyBank').value = 'bank';
+  refreshDashboard();
   const draft = study.draft;
   if (draft) {
     const expired = draft.deadline && draft.deadline <= Date.now();
@@ -103,7 +107,18 @@ async function selectBank(id, book) {
 // ---------- bank list ----------
 
 async function refreshBanks() {
-  const banks = await listBanks();
+  const [banks, history] = await Promise.all([listBanks(),listResults()]);
+  library = banks;
+  results = history;
+  const preferred = selectedBankId || localStorage.getItem('examscribe.currentBank');
+  const current = banks.find(b => b.id === preferred && b.questions) || banks.find(b => b.questions);
+  if (current) await selectBank(current.id,current.book);
+  else {
+    localStorage.removeItem('examscribe.currentBank');
+    clearSelection();
+    available = [];
+    refreshDashboard();
+  }
   bankList.innerHTML = '';
   emptyBanks.style.display = banks.length ? 'none' : 'block';
   for (const bank of banks) {
@@ -111,28 +126,30 @@ async function refreshBanks() {
     item.className = 'bank-item' + (bank.id === selectedBankId ? ' selected' : '');
     item.dataset.id = bank.id;
     item.innerHTML = `
-      <span class="icon">📕</span>
-      <div class="body">
-        <div class="name"></div>
-        <div class="meta">${bank.questions} questions · ${bank.chapters} chapters</div>
-      </div>
+      <button class="body" type="button">
+        <span class="name"></span>
+        <span class="meta">${bank.questions} questions · ${bank.chapters} chapters</span>
+      </button>
       <div class="actions">
-        <button class="export" title="Export backup">⬇</button>
-        <button class="remove" title="Remove">✕</button>
+        <button class="export" title="Export backup">Export</button>
+        <button class="remove" title="Remove">Remove</button>
       </div>`;
+    item.querySelector('.body').setAttribute('aria-pressed', bank.id === selectedBankId);
     item.querySelector('.name').textContent = bank.fileName || bank.title || bank.id;
     item.addEventListener('click', e => {
       if (e.target.closest('.actions')) return;
       if (!bank.questions) { showError('This bank has no playable questions.'); return; }
-      document.querySelectorAll('.bank-item').forEach(b => b.classList.remove('selected'));
-      item.classList.add('selected');
+      for (const b of bankList.children) {
+        b.classList.toggle('selected', b === item);
+        b.querySelector('.body').setAttribute('aria-pressed', b === item);
+      }
       selectBank(bank.id, bank.book).catch(err => showError(err.message));
     });
     item.querySelector('.remove').addEventListener('click', async () => {
       if (!confirm('Remove this bank, its bookmarks and unfinished quiz? Completed results will remain.')) return;
       await deleteBank(bank.id);
       if (selectedBankId === bank.id) clearSelection();
-      refreshBanks();
+      await refreshBanks();
     });
     item.querySelector('.export').addEventListener('click', () => exportBankJson(bank.book));
     bankList.appendChild(item);
@@ -145,6 +162,8 @@ document.querySelectorAll('.mode').forEach(m => {
   m.addEventListener('click', () => {
     document.querySelectorAll('.mode').forEach(x => x.classList.remove('selected'));
     m.classList.add('selected');
+    document.querySelectorAll('.mode').forEach(x => x.setAttribute('aria-pressed', x === m));
+    $('modeHint').textContent = m.dataset.mode === 'test' ? 'Review answers after submitting.' : 'Get feedback after each answer.';
     selectedMode = m.dataset.mode;
     $('timing').hidden = selectedMode !== 'test';
   });
@@ -156,6 +175,9 @@ slider.addEventListener('input', () => { desiredCount = Number(slider.value); ba
 
 document.getElementById('browseBtn').addEventListener('click', () => fileInput.click());
 dropzone.addEventListener('click', () => fileInput.click());
+dropzone.onkeydown = e => {
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+};
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
 dropzone.addEventListener('drop', e => {
@@ -193,7 +215,7 @@ async function handlePdf(file) {
     const id = await saveBank(book, file);
     const summary = quizSummary(book);
     setProgress(1, `Done — ${summary.questions} questions from ${summary.chapters} chapters.`);
-    await selectBank(id, book);
+    selectedBankId = id;
     await refreshBanks();
     setTimeout(() => { progress.style.display = 'none'; }, 2500);
   } catch (err) {
@@ -205,15 +227,11 @@ async function handlePdf(file) {
 
 // ---------- backup export / import ----------
 
-document.getElementById('exportBtn').addEventListener('click', () => {
-  if (!selectedBook) { showError('Select a question bank first.'); return; }
-  exportBankJson(selectedBook);
-});
 document.getElementById('importBtn').addEventListener('click', () => importInput.click());
 importInput.addEventListener('change', async () => {
   if (!importInput.files.length) return;
   try {
-    await importBankJson(importInput.files[0]);
+    selectedBankId = await importBankJson(importInput.files[0]);
     errorMsg.style.display = 'none';
     await refreshBanks();
   } catch (err) {
@@ -241,43 +259,23 @@ startBtn.addEventListener('click', () => {
   location.href = `quiz.html?${qs.toString()}`;
 });
 
-// ---------- recent results ----------
-
-async function refreshResults() {
-  let results = [];
-  try { results = await listResults(null); } catch { /* db unavailable */ }
-  results.sort((a, b) => b.date - a.date);
-  results = results.slice(0, 8);
-  if (!results.length) {
-    resultsList.innerHTML = '<div class="empty-banks">No quiz attempts recorded yet.</div>';
-    return;
-  }
-  resultsList.innerHTML = '';
-  for (const r of results) {
-    const div = document.createElement('div');
-    div.className = 'bank-item';
-    div.style.cursor = 'default';
-    const when = new Date(r.date).toLocaleString();
-    const pct = Math.round(r.pct ?? (r.total ? (r.correct / r.total) * 100 : 0));
-    div.innerHTML = `
-      <div class="icon">${r.mode === 'test' ? '📝' : '🎯'}</div>
-      <div class="body">
-        <div class="name">${escapeHtml(r.bankName || 'Question bank')}</div>
-        <div class="meta">${r.mode === 'test' ? 'Test' : 'Practice'} · ${when} · <span style="color:${pct >= 70 ? 'var(--good)' : 'var(--bad)'};font-weight:700">${pct}%</span> (${r.correct}/${r.total})</div>
-      </div>`;
-    if (r.attempts?.some(a => !a.correct)) {
-      const retry = document.createElement('button');
-      retry.className = 'btn';
-      retry.textContent = 'Retry misses';
-      retry.onclick = () => { location.href = 'quiz.html?' + new URLSearchParams({bank:r.bankId, retry:r.id}); };
-      div.append(retry);
-    }
-    resultsList.appendChild(div);
-  }
-}
-
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function refreshDashboard() {
+  $('quizLink').hidden = !selectedBankId;
+  $('history').hidden = $('historyLink').hidden = !selectedBankId && !results.length;
+  const name = selectedBook?.source.fileName || selectedBook?.source.title || 'Question bank';
+  renderDashboard(available, results, selectedBankId, name.replace(/\.pdf$/i,''),
+    id => {
+      const bank = library.find(b => b.id === id);
+      return bank ? quizItems(bank.book) : [];
+    },
+    key => {
+      $('modePractice').click();
+      $('onlyBookmarks').checked = false;
+      for (const box of $('chapters').querySelectorAll('input')) box.checked = box.value === String(key);
+      updateCount();
+      $('settings').scrollIntoView({block:'start'});
+      startBtn.focus({preventScroll:true});
+    });
 }
 
 const restoreFile = document.getElementById('restoreFile');
@@ -301,11 +299,11 @@ restoreFile.onchange = async () => {
     if (!restored) return;
     clearSelection();
     backupStatus.textContent = 'Backup restored. Choose a bank to start.';
-    await Promise.all([refreshBanks(), refreshResults()]);
+    await refreshBanks();
   } catch (err) { showError('Restore failed: ' + err.message); }
 };
 
 refreshBanks().catch(err => showError(err.message));
-refreshResults();
+
 
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });

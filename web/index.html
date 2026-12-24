@@ -4,198 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ExamScribe — Practice Test Generator</title>
-<style>
-  :root {
-    --bg: #0f1420;
-    --panel: #1a2233;
-    --panel-2: #212b40;
-    --border: #2e3a54;
-    --text: #e8edf7;
-    --muted: #9aa7bd;
-    --accent: #4f8cff;
-    --accent-2: #7c5cff;
-    --good: #34d399;
-    --warn: #fbbf24;
-    --bad: #f87171;
-    --radius: 14px;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-    background: radial-gradient(1200px 600px at 70% -10%, #1b2a4d 0%, var(--bg) 55%);
-    color: var(--text);
-    min-height: 100vh;
-  }
-  header {
-    display: flex; align-items: center; gap: 14px;
-    padding: 20px 32px;
-    border-bottom: 1px solid var(--border);
-  }
-  .logo {
-    width: 40px; height: 40px; border-radius: 10px;
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    display: grid; place-items: center; font-weight: 800; font-size: 18px;
-  }
-  header h1 { font-size: 20px; margin: 0; }
-  header .sub { color: var(--muted); font-size: 13px; }
-  main {
-    max-width: 1080px; margin: 0 auto; padding: 32px 24px 64px;
-    display: grid; gap: 24px;
-  }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
-  @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
-  .card {
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: var(--radius); padding: 22px;
-  }
-  .card h2 { margin: 0 0 4px; font-size: 17px; }
-  .card .hint { color: var(--muted); font-size: 13px; margin-bottom: 16px; }
-
-  /* Question bank list */
-  .bank-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
-  .bank-item {
-    display: flex; align-items: center; gap: 12px;
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px; cursor: pointer;
-    transition: border-color .15s, background .15s;
-  }
-  .bank-item:hover { border-color: var(--accent); }
-  .bank-item.selected { border-color: var(--accent); background: #223050; }
-  .bank-item .icon { font-size: 20px; }
-  .bank-item .body { flex: 1; min-width: 0; }
-  .bank-item .name { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bank-item .meta { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .bank-item .actions { display: flex; gap: 4px; }
-  .bank-item .actions button {
-    background: none; border: none; color: var(--muted); cursor: pointer;
-    font-size: 14px; padding: 6px 8px; border-radius: 6px;
-  }
-  .bank-item .actions button:hover { color: var(--text); background: #2c3a58; }
-  .bank-item .actions button.remove:hover { color: var(--bad); background: #3a2230; }
-  .empty-banks { color: var(--muted); font-size: 13px; text-align: center; padding: 18px 8px; border: 1px dashed var(--border); border-radius: 10px; margin-bottom: 16px; }
-
-  /* Buttons & inputs */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    border: 1px solid var(--border); border-radius: 10px;
-    background: var(--panel-2); color: var(--text);
-    padding: 10px 16px; font-size: 14px; font-weight: 600; cursor: pointer;
-    transition: filter .15s, border-color .15s;
-  }
-  .btn:hover { border-color: var(--accent); }
-  .btn.primary {
-    background: linear-gradient(135deg, var(--accent), var(--accent-2));
-    border: none; color: #fff;
-  }
-  .btn.primary:hover { filter: brightness(1.1); }
-  .btn.primary:disabled { filter: grayscale(.6) brightness(.7); cursor: not-allowed; }
-  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
-
-  /* Drop zone */
-  .dropzone {
-    border: 2px dashed var(--border); border-radius: 10px;
-    padding: 18px; text-align: center; color: var(--muted);
-    font-size: 13px; margin-bottom: 12px; cursor: pointer;
-    transition: border-color .15s, color .15s;
-  }
-  .dropzone:hover, .dropzone.drag { border-color: var(--accent); color: var(--text); }
-  .dropzone strong { color: var(--accent); }
-
-  /* Progress */
-  .progress { display: none; margin: 12px 0; }
-  .progress .bar-outer {
-    height: 8px; border-radius: 999px; background: var(--panel-2);
-    border: 1px solid var(--border); overflow: hidden;
-  }
-  .progress .bar {
-    height: 100%; width: 0%;
-    background: linear-gradient(90deg, var(--accent), var(--accent-2));
-    transition: width .2s;
-  }
-  .progress .label { font-size: 12px; color: var(--muted); margin-top: 6px; }
-  .error-msg { color: var(--bad); font-size: 12.5px; margin-top: 8px; display: none; }
-
-  /* Mode cards */
-  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 18px; }
-  .mode {
-    border: 2px solid var(--border); border-radius: 12px;
-    background: var(--panel-2); padding: 16px; cursor: pointer;
-    transition: border-color .15s, background .15s;
-  }
-  .mode:hover { border-color: var(--accent); }
-  .mode.selected { border-color: var(--accent); background: #223050; }
-  .mode .title { font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
-  .mode .desc { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
-
-  /* Settings */
-  .setting { margin-bottom: 16px; }
-  .setting label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .setting .range-row { display: flex; align-items: center; gap: 12px; }
-  input[type="range"] { flex: 1; accent-color: var(--accent); }
-  .count-badge {
-    min-width: 48px; text-align: center; font-weight: 700;
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 8px; padding: 6px 8px; font-size: 14px;
-  }
-  .toggle-row {
-    display: flex; align-items: center; justify-content: space-between;
-    background: var(--panel-2); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
-  }
-  .toggle-row .label { font-size: 13.5px; font-weight: 600; }
-  .toggle-row .sublabel { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .switch { position: relative; width: 42px; height: 24px; flex: none; }
-  .switch input { display: none; }
-  .switch .track {
-    position: absolute; inset: 0; border-radius: 999px;
-    background: var(--border); transition: background .15s; cursor: pointer;
-  }
-  .switch .track::after {
-    content: ""; position: absolute; top: 3px; left: 3px;
-    width: 18px; height: 18px; border-radius: 50%; background: #fff;
-    transition: transform .15s;
-  }
-  .switch input:checked + .track { background: var(--accent); }
-  .switch input:checked + .track::after { transform: translateX(18px); }
-
-  .start-area { margin-top: 18px; }
-  .start-area .btn { width: 100%; padding: 13px; font-size: 15px; }
-  .notice { margin-top: 10px; font-size: 12.5px; color: var(--warn); display: none; }
-  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 24px; }
-  .study-box { background:var(--panel-2); padding:14px; border-radius:10px; margin-bottom:16px; font-size:14px }
-  #chapters { max-height:190px; overflow:auto; margin:8px 0 }
-  #chapters label { display:flex; gap:8px; padding:5px 0; align-items:baseline }
-  #chapters small { margin-left:auto; color:var(--muted) }
-  #minutes { width:80px; background:var(--panel); border:1px solid var(--border); border-radius:6px; color:inherit; padding:6px }
-  .study-box input { accent-color:var(--accent) }
-  #resume { margin-bottom:12px; width:100% }
-  [hidden] { display:none !important }
-</style>
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-
-<header>
-  <div class="logo">ES</div>
-  <div>
-    <h1>ExamScribe</h1>
-    <div class="sub">Turn practice-question PDFs into randomized tests</div>
-  </div>
-</header>
-
+<header><nav>
+  <a class="brand" href="#top"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9l3 3 3-3h9v22h-9l-3 2-3-2H4zM16 8v21M8 12h5m-5 6h5m6-3 2 2 4-5"/></svg>ExamScribe</a>
+  <a href="#library">Banks</a><a href="#settings" id="quizLink">Quiz setup</a><a href="#history" id="historyLink">History</a>
+</nav></header>
 <main>
-  <div class="grid-2">
-
-    <!-- LEFT: question bank selection -->
-    <section class="card">
-      <h2>📄 Question Banks</h2>
-      <div class="hint">Select a scraped PDF question bank, or add a new one. Banks are cached locally — no re-scraping.</div>
-
+  <div id="welcome" hidden>
+    <h1>Start your first quiz</h1>
+    <p>Import a practice-test book to build your question bank. Your PDF and results stay in this browser.</p>
+  </div>
+  <div class="workspace">
+    <div id="overview" hidden>
+      <h1 id="bankTitle"></h1>
+      <dl id="metrics"></dl>
+      <div class="heading"><h2>Score trend</h2><span id="chartRange"></span></div>
+      <div id="chart"></div>
+      <section class="masterSection">
+        <h2>Chapter mastery</h2>
+        <p class="hint">Mastery uses your latest answer to each question. Coverage shows how many you’ve tried.</p>
+        <div class="chapterRow labels"><span>Chapter</span><span>Coverage</span><span>Mastery</span></div>
+        <div id="mastery"></div>
+      </section>
+    </div>
+    <aside>
+      <section id="library">
+        <h2>Question banks</h2>
       <div class="bank-list" id="bankList"></div>
-      <div class="empty-banks" id="emptyBanks">No question banks yet — add a PDF below to scrape your first book.</div>
+      <div class="empty-banks" id="emptyBanks">Choose a PDF or restore a saved bank.</div>
 
-      <div class="dropzone" id="dropzone">
-        <strong>Choose a PDF</strong> or drag one here — questions, answers, explanations, and exhibit images will be extracted.
+      <div class="dropzone" id="dropzone" tabindex="0" role="button">
+        Drop a practice-test PDF here
       </div>
       <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
       <input type="file" id="importInput" accept="application/json,.json" hidden>
@@ -204,14 +46,13 @@
         <div class="bar-outer"><div class="bar" id="progressBar"></div></div>
         <div class="label" id="progressLabel"></div>
       </div>
-      <div class="error-msg" id="errorMsg"></div>
+      <div class="error-msg" role="alert" id="errorMsg"></div>
 
       <div class="btn-row">
-        <button class="btn" id="browseBtn">Browse for PDF…</button>
-        <button class="btn" id="exportBtn" title="Download the selected bank as a JSON backup">Export bank</button>
-        <button class="btn" id="importBtn" title="Restore a bank from a JSON backup">Import bank</button>
+        <button class="btn" id="browseBtn">Browse for PDF</button>
+          <button class="btn" id="importBtn" title="Restore a bank from a JSON backup">Import bank</button>
       </div>
-      <details style="margin-top:16px">
+      <details id="backup">
         <summary style="cursor:pointer">Full backup and restore</summary>
         <p class="hint">Includes all banks, results, bookmarks and unfinished quizzes. Restoring replaces these in this browser.</p>
         <div class="btn-row">
@@ -221,25 +62,16 @@
         </div>
         <div role="status" id="backupStatus"></div>
       </details>
-    </section>
-
-    <!-- RIGHT: settings -->
-    <section class="card">
-      <h2>⚙️ Quiz Settings</h2>
-      <div class="hint">Pick a mode, set the length, and start.</div>
-
+      </section>
+      <section id="settings" hidden>
+        <div class="heading"><h2>Quiz setup</h2><button class="btn primary" id="startBtn">Start quiz</button></div>
+        <div class="notice" id="notice">Select a question bank first.</div>
       <button class="btn" hidden id="resume"></button>
       <div class="modes">
-        <div class="mode selected" id="modePractice" data-mode="practice">
-          <div class="title">🎯 Practice Mode</div>
-          <div class="desc">Instant feedback after every question, with explanations shown right away. Best for learning.</div>
-        </div>
-        <div class="mode" id="modeTest" data-mode="test">
-          <div class="title">📝 Test Mode</div>
-          <div class="desc">Answer everything first, then get one final grade with a per-chapter breakdown of misses.</div>
-        </div>
+        <button class="mode selected" id="modePractice" data-mode="practice" aria-pressed="true">Practice</button>
+        <button class="mode" id="modeTest" data-mode="test" aria-pressed="false">Test</button>
       </div>
-
+      <p class="hint" id="modeHint">Get feedback after each answer.</p>
       <div class="study-box" id="timing" hidden>
         <label>Time limit <input type="number" id="minutes" min="0" max="1440" value="0"> minutes</label>
         <div class="hint">0 for untimed. The clock keeps running if you leave.</div>
@@ -250,7 +82,7 @@
         <label><input type="checkbox" id="onlyBookmarks"> Bookmarks only <span id="bookmarkCount"></span></label>
       </div>
       <div class="setting">
-        <label>Number of questions <span id="maxLabel" style="color:var(--muted);font-weight:400"></span></label>
+        <label for="lengthSlider">Number of questions <span id="maxLabel" style="color:var(--muted);font-weight:400"></span></label>
         <div class="range-row">
           <input type="range" id="lengthSlider" min="1" max="100" value="20">
           <span class="count-badge" id="lengthBadge">20</span>
@@ -262,7 +94,7 @@
           <div class="label">Randomize question order</div>
           <div class="sublabel">Questions are shuffled each time you start.</div>
         </div>
-        <label class="switch"><input type="checkbox" id="shuffleToggle" checked><span class="track"></span></label>
+        <label class="switch"><input type="checkbox" aria-label="Randomize question order" id="shuffleToggle" checked><span class="track"></span></label>
       </div>
 
       <div class="toggle-row">
@@ -270,7 +102,7 @@
           <div class="label">Balance across chapters</div>
           <div class="sublabel">Draw questions evenly from every chapter.</div>
         </div>
-        <label class="switch"><input type="checkbox" id="balanceToggle" checked><span class="track"></span></label>
+        <label class="switch"><input type="checkbox" aria-label="Balance across chapters" id="balanceToggle" checked><span class="track"></span></label>
       </div>
 
       <div class="toggle-row">
@@ -278,22 +110,19 @@
           <div class="sublabel">Keep order-dependent options in place.</div></div>
         <label class="switch"><input aria-label="Shuffle answer choices" type="checkbox" id="mixAnswers"><span class="track"></span></label>
       </div>
-      <div class="start-area">
-        <button class="btn primary" id="startBtn">Start Quiz</button>
-        <div class="notice" id="notice">Select a question bank first.</div>
+      </section>
+    </aside>
+    <section id="history">
+      <div class="heading"><h2>Quiz history <span id="historyCount"></span></h2>
+        <div class="filters">
+          <select id="historyBank" aria-label="History question bank"><option value="bank">Selected bank</option><option value="all">All banks</option></select>
+          <select id="historyMode" aria-label="History quiz mode"><option value="">All modes</option><option value="practice">Practice</option><option value="test">Test</option></select>
+        </div>
       </div>
+      <div id="resultsList"></div>
     </section>
   </div>
-
-  <section class="card">
-    <h2>Recent results</h2>
-    <div class="hint">Your last quiz attempts, stored locally.</div>
-    <div class="bank-list" id="resultsList"></div>
-  </section>
 </main>
-
-<footer>ExamScribe web — scraping, caching, and result tracking run locally in your browser.</footer>
-
 <script type="module" src="js/index.js"></script>
 </body>
 </html>

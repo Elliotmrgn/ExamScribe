@@ -51,7 +51,7 @@ try {
 if (!book) die('Bank unavailable. Choose another bank on the home page.');
 
 bookName.textContent = book.source.fileName || book.source.title || 'Question bank';
-modeBadge.textContent = mode === 'test' ? '📝 Test Mode' : '🎯 Practice Mode';
+modeBadge.textContent = mode === 'test' ? 'Test' : 'Practice';
 
 // ---------- build pool ----------
 
@@ -152,7 +152,8 @@ function sourceNote(i) {
   return '<div class="help">Shuffled answers · ' + escapeHtml(labels.join(' · ')) + '</div>';
 }
 
-bookSub.textContent = `${items.length} questions · ${new Set(items.map(i => i.chKey)).size} chapters`;
+const chapterCount = new Set(items.map(i => i.chKey)).size;
+bookSub.textContent = `${items.length} question${items.length === 1 ? '' : 's'} · ${chapterCount} chapter${chapterCount === 1 ? '' : 's'}`;
 
 // ---------- rendering ----------
 
@@ -176,9 +177,9 @@ function render() {
   if (finished) return;
   persist();
   const marked = bookmarks.has(items[idx].q.id);
-  $('bookmark').textContent = marked ? '★ Bookmarked' : '☆ Bookmark';
+  $('bookmark').textContent = marked ? 'Bookmarked' : 'Bookmark';
   $('bookmark').setAttribute('aria-pressed', marked);
-  $('flag').textContent = flags[idx] ? '⚑ Flagged' : '⚑ Flag';
+  $('flag').textContent = flags[idx] ? 'Flagged' : 'Flag';
   $('flag').setAttribute('aria-pressed', flags[idx]);
   $('nextFlag').hidden = !flags.some(Boolean);
   $('nextFlag').textContent = 'Next flag (' + flags.filter(Boolean).length + ')';
@@ -187,9 +188,9 @@ function render() {
   qBar.style.width = `${Math.round(((idx + 1) / items.length) * 100)}%`;
   qCount.textContent = `Question ${idx + 1} of ${items.length}`;
   chips.innerHTML = `
-    <span class="chip">📖 ${escapeHtml(it.chTitle)}</span>
+    <span class="chip">${escapeHtml(it.chTitle)}</span>
     <span class="chip">Question ${escapeHtml(q.number)}</span>
-    <span class="chip">page ${escapeHtml(q.page)}</span>
+    ${q.page ? `<span class="chip">Page ${escapeHtml(q.page)}</span>` : ''}
     ${q.multiAnswer ? '<span class="chip">multiple answers</span>' : ''}`;
   qText.textContent = q.text;
   if (q.image) { qImg.src = q.image; qImg.style.display = 'block'; }
@@ -384,7 +385,7 @@ async function showResults(timedOut = false) {
   const misses = missItems();
   const missEl = $('missList');
   if (!misses.length) {
-    missEl.innerHTML = '<p style="color:var(--good);font-weight:600">Perfect run — nothing missed. 🎉</p>';
+    missEl.innerHTML = '<p style="color:var(--good);font-weight:600">Perfect run!</p>';
   } else {
     missEl.innerHTML = `<h3 style="margin:18px 0 10px;font-size:15px">Missed questions (${misses.length})</h3>`;
     for (const m of misses) {

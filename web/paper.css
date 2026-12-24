@@ -1,0 +1,21 @@
+:root {
+  color-scheme:light;
+  --bg:#faf8f2;
+  --panel:#fffef9;
+  --raised:#f2f0e8;
+  --border:#d4d4c9;
+  --text:#202f31;
+  --muted:#56635f;
+  --accent:#23578b;
+  --signal:#137265;
+  --bad:#a03730;
+  --good:#17684b;
+  --warn:#8f570a;
+  --serif:Georgia,"Times New Roman",serif;
+  accent-color:var(--accent);
+  caret-color:var(--accent);
+  scrollbar-color:#a4aea9 var(--bg);
+  font-variant-numeric:tabular-nums;
+}
+::selection { background:#cfe1ee; color:var(--text) }
+:focus-visible { outline:3px solid var(--accent); outline-offset:3px }
