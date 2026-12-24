@@ -1,3 +1,5 @@
+import { studyPlan, focusPool, recommendation } from './adaptive.js';
+import { initProfiles, showWeights, previewWeights, testReady, testChapters } from './profiles.js';
 import { bankItems, collectionNames } from './questions.js';
 import { renderDashboard } from './dashboard.js';
 import { quizItems, isGradable, quizSummary } from './grading.js';
@@ -27,6 +29,45 @@ let selectedMode = 'practice';
 
 const $ = id => document.getElementById(id);
 let desiredCount = 20;
+let plan;
+const focusHelp = {
+  '':'Get feedback after each answer.',
+  smart:'Due reviews first, then new questions and previous answers. Weaker chapters get priority within each group.',
+  due:'Review missed answers after 10 minutes. Correct answers return after 1, 3, 7, 14 and then 30 days.',
+  weak:'Practice chapters below 80% on the latest answers to current question versions.',
+  unseen:'Only questions you have not answered in their current version.',
+};
+
+function refreshSuggestion() {
+  $('suggestion').hidden = !available.length;
+  if (!available.length) return;
+  const next = recommendation(available,plan);
+  $('nextStudy').textContent = next.title;
+  $('schedule').textContent = next.context;
+  $('prepare').onclick = () => {
+    $('modePractice').click();
+    $('focus').value = next.focus;
+    $('collection').value = '';
+    $('onlyBookmarks').checked = false;
+    for (const box of $('chapters').querySelectorAll('[type=checkbox]')) {
+      box.checked = !next.chapter || box.value === String(next.chapter.key);
+    }
+    updateCount();
+    $('settings').scrollIntoView({block:'start'});
+    startBtn.focus({preventScroll:true});
+  };
+}
+
+function refreshTime() {
+  if (!selectedBankId || !plan || document.hidden) return;
+  refreshSuggestion();
+  if (selectedMode === 'practice' && $('focus').value === 'due') updateCount();
+}
+setInterval(refreshTime,30000);
+document.addEventListener('visibilitychange',refreshTime);
+$('focus').onchange = updateCount;
+$('weighted').onchange = updateCount;
+
 let available = [], bookmarks = new Set();
 
 function clearSelection() {
@@ -45,19 +86,34 @@ function updateCount() {
   $('allChapters').checked = selected.size === total;
   $('allChapters').indeterminate = selected.size > 0 && selected.size < total;
   const collection = $('collection').value;
-  const n = available.filter(it => (!collection || it.source.collections?.includes(collection)) && selected.has(String(it.chKey)) &&
-    (!$('onlyBookmarks').checked || bookmarks.has(it.q.id))).length;
+  const focus = selectedMode === 'practice' ? $('focus').value : '';
+  const weighted = selectedMode === 'test' && $('weighted').checked;
+  $('modeHint').textContent = focusHelp[focus];
+  $('balanceRow').hidden = !!focus || weighted;
+  $('shuffleToggle').closest('.toggle-row').querySelector('.sublabel').textContent = focus
+    ? 'Randomize ties within each priority.' : 'Questions are shuffled each time you start.';
+  showWeights(weighted);
+  const scoped = available.filter(it => (!collection || it.source.collections?.includes(collection)) && selected.has(String(it.chKey)) &&
+    (!$('onlyBookmarks').checked || bookmarks.has(it.q.id)));
+  const n = focusPool(scoped,plan,focus).length;
+  notice.style.display = n ? 'none' : 'block';
+  notice.textContent = !scoped.length ? 'No questions match these filters.' :
+    focus === 'due' ? 'No reviews due in this selection.' : 'No matching questions. Try regular practice.';
   slider.disabled = startBtn.disabled = !n;
   slider.max = Math.max(1, n);
   slider.value = desiredCount;
   maxLabel.textContent = `(max ${n})`;
   badge.textContent = n ? slider.value : '0';
+  previewWeights(scoped,Number(badge.textContent),weighted);
 }
 
 $('allChapters').onchange = () => {
-  for (const el of $('chapters').querySelectorAll('input')) el.checked = $('allChapters').checked;
+  for (const el of $('chapters').querySelectorAll('[type=checkbox]')) el.checked = $('allChapters').checked;
 };
 $('scope').onchange = updateCount;
+$('scope').oninput = e => {
+  if (e.target.classList.contains('weight')) updateCount();
+};
 
 async function selectBank(id, book) {
   clearSelection();
@@ -67,6 +123,9 @@ async function selectBank(id, book) {
   const study = await getStudy(id);
   if (id !== selectedBankId) return;
   available = quizItems(book);
+  plan = studyPlan(available,results.filter(r=>r.bankId === id));
+  $('focus').value = '';
+  initProfiles(id,study,n=>{ desiredCount=n; updateCount(); });
   const names = collectionNames(available);
   $('collection').replaceChildren(new Option('All questions',''), ...names.map(name=>new Option(name,name)));
   $('collectionField').hidden = !names.length;
@@ -86,9 +145,16 @@ async function selectBank(id, book) {
     checkbox.value = key;
     checkbox.checked = true;
     const count = document.createElement('small');
+    count.dataset.total = chapter.count;
     count.textContent = chapter.count;
     label.append(checkbox, chapter.title, count);
-    $('chapters').append(label);
+    const line = document.createElement('div');
+    line.className = 'chapterLine';
+    const weight = document.createElement('input');
+    Object.assign(weight,{type:'number',min:'1',max:'100',required:true,value:'1',className:'weight'});
+    weight.setAttribute('aria-label','Weight for ' + chapter.title);
+    line.append(label,weight);
+    $('chapters').append(line);
   }
   $('scope').hidden = false;
   notice.style.display = 'none';
@@ -97,6 +163,7 @@ async function selectBank(id, book) {
   localStorage.setItem('examscribe.currentBank', id);
   $('historyBank').value = 'bank';
   refreshDashboard();
+  refreshSuggestion();
   const draft = study.draft;
   if (draft) {
     const expired = draft.deadline && draft.deadline <= Date.now();
@@ -180,13 +247,18 @@ document.querySelectorAll('.mode').forEach(m => {
     document.querySelectorAll('.mode').forEach(x => x.classList.remove('selected'));
     m.classList.add('selected');
     document.querySelectorAll('.mode').forEach(x => x.setAttribute('aria-pressed', x === m));
-    $('modeHint').textContent = m.dataset.mode === 'test' ? 'Review answers after submitting.' : 'Get feedback after each answer.';
     selectedMode = m.dataset.mode;
-    $('timing').hidden = selectedMode !== 'test';
+    $('timing').hidden = $('saveOptions').hidden = selectedMode !== 'test';
+    $('practiceOptions').hidden = selectedMode === 'test';
+    updateCount();
   });
 });
 
-slider.addEventListener('input', () => { desiredCount = Number(slider.value); badge.textContent = slider.value; });
+slider.addEventListener('input', () => {
+  desiredCount = Number(slider.value);
+  if (selectedMode === 'test' && $('weighted').checked) updateCount();
+  else badge.textContent = slider.value;
+});
 
 // ---------- file selection & scraping ----------
 
@@ -262,7 +334,7 @@ importInput.addEventListener('change', async () => {
 
 startBtn.addEventListener('click', () => {
   if (!selectedBankId) { notice.style.display = 'block'; return; }
-  if (selectedMode === 'test' && !$('minutes').reportValidity()) return;
+  if (selectedMode === 'test' && !testReady()) return;
   const qs = new URLSearchParams({
     minutes: selectedMode === 'test' ? $('minutes').value : '0',
     mix: $('mixAnswers').checked ? '1' : '0',
@@ -274,6 +346,10 @@ startBtn.addEventListener('click', () => {
     shuffle: shuffleToggle.checked ? '1' : '0',
     balance: balanceToggle.checked ? '1' : '0',
   });
+  if (selectedMode === 'test') {
+    qs.set('target',$('target').value);
+    if ($('weighted').checked) for (const [,value] of testChapters()) qs.append('weight',value);
+  } else if ($('focus').value) qs.set('focus',$('focus').value);
   for (const key of selectedChapters()) qs.append('chapter', key);
   location.href = `quiz.html?${qs.toString()}`;
 });
@@ -289,9 +365,10 @@ function refreshDashboard() {
     },
     key => {
       $('modePractice').click();
+      $('focus').value = '';
       $('collection').value = '';
       $('onlyBookmarks').checked = false;
-      for (const box of $('chapters').querySelectorAll('input')) box.checked = box.value === String(key);
+      for (const box of $('chapters').querySelectorAll('[type=checkbox]')) box.checked = box.value === String(key);
       updateCount();
       $('settings').scrollIntoView({block:'start'});
       startBtn.focus({preventScroll:true});

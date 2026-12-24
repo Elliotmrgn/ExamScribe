@@ -160,6 +160,26 @@ export async function getStudy(id) {
   });
 }
 
+// Update only profiles, keeping the latest draft and bookmarks from the quiz tab.
+export async function changeProfile(id,name,profile) {
+  const db = await openDb();
+  const tx = db.transaction('study','readwrite');
+  db.close();
+  return new Promise((resolve,reject)=>{
+    const store = tx.objectStore('study');
+    const req = store.get(id);
+    let profiles;
+    req.onsuccess = () => {
+      const row = req.result ?? {id,bookmarks:[],draft:null};
+      profiles = (row.profiles ?? []).filter(p=>p.name !== name);
+      if (profile) profiles.push(profile);
+      store.put({...row,profiles});
+    };
+    tx.oncomplete = () => resolve(profiles);
+    tx.onabort = () => reject(tx.error);
+  });
+}
+
 // Commit the result and remove its draft together. Reject stale quiz tabs.
 export async function saveStudy(study, previousSession, result = null) {
   const db = await openDb();
@@ -174,7 +194,7 @@ export async function saveStudy(study, previousSession, result = null) {
         tx.abort();
         return;
       }
-      store.put(study);
+      store.put({ ...req.result, ...study });
       if (result) added = tx.objectStore(RESULTS_STORE).add(result);
     };
     tx.oncomplete = () => resolve(added?.result);

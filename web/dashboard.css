@@ -12,7 +12,7 @@ a,button,select,summary,input[type=checkbox],input[type=range] { cursor:pointer 
 button,a { background:none; border:0; padding:0; text-decoration:none; color:inherit; text-underline-offset:4px }
 button:hover,a:hover,summary:hover { color:var(--accent) }
 button:disabled { opacity:.5; cursor:default }
-.btn,select,#minutes { background:var(--raised); border:1px solid var(--border); border-radius:7px; padding:8px 12px; font-size: .9rem }
+.btn,select { background:var(--raised); border:1px solid var(--border); border-radius:7px; padding:8px 12px; font-size: .9rem }
 .btn:hover,select:hover { border-color:var(--accent); color:var(--text) }
 .btn.primary,#resume { background:var(--accent); color:white; border-color:transparent; font-weight:700; width:100%; padding:12px; font-size:1rem }
 .btn.primary:hover,#resume:hover { background:#163e66 }
@@ -99,7 +99,6 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 #chapters label { display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:.9rem }
 #chapters small { margin-left:auto }
 #scope input { margin:0 4px 0 0 }
-#minutes { width:84px }
 #scope,#timing,.setting,.toggle-row { font-size:.94rem }
 .range-row input { flex:1; min-width:0 }
 .count-badge { color:var(--accent); font-weight:700 }
@@ -155,3 +154,26 @@ main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
 .actions a:hover { text-decoration:underline }
 #collectionField { display:grid; gap:4px; margin-bottom:12px }
 #collection { min-width:0; width:100% }
+
+#suggestion { display:flex; align-items:center; justify-content:space-between; gap:14px;
+  flex-wrap:wrap; padding:18px 0; margin:-28px 0 28px; border-bottom:1px solid var(--border) }
+#suggestion h2 { font-size:1.28rem; color:var(--signal); overflow-wrap:anywhere }
+#suggestion p { font-size:.9rem; color:var(--muted); margin-top:4px }
+#prepare { color:var(--accent); background:var(--panel); font-weight:600 }
+#practiceOptions,#timing,#saveOptions { font-size:.94rem; margin-top:14px }
+#practiceOptions select,#timing select,#saveOptions input,.testFields input,#chapters .weight {
+  display:block; width:100%; padding:8px; margin-top:5px; font:inherit;
+  color:var(--text); background:var(--panel); border:1px solid #abad9f; border-radius:7px }
+.testFields { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px }
+.weightToggle { display:block; margin-top:12px }
+#chapters .weight { width:62px; padding:4px; margin:0; flex:none }
+#chapters .chapterLine { display:flex; align-items:center; gap:8px; padding:3px 0 }
+#chapters .chapterLine label { flex:1; min-width:0; overflow-wrap:anywhere }
+#saveOptions { border-top:1px solid var(--border); padding-top:14px }
+#saveOptions .btn-row { margin-top:12px }
+#profileStatus { overflow-wrap:anywhere }
+#modeHint { line-height:1.5 }
+#settings select { max-width:100% }
+#chapters .chapterLine small { white-space:nowrap }
+#timing .testFields input { min-width:0 }
+#suggestion > div { min-width:0 }

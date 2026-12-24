@@ -21,6 +21,10 @@
     <div id="overview" hidden>
       <h1 id="bankTitle"></h1>
       <dl id="metrics"></dl>
+      <section id="suggestion" hidden>
+        <div><h2 id="nextStudy"></h2><p id="schedule"></p></div>
+        <button class="btn" id="prepare">Set up practice</button>
+      </section>
       <div class="heading"><h2>Score trend</h2><span id="chartRange"></span></div>
       <div id="chart"></div>
       <section class="masterSection">
@@ -54,7 +58,7 @@
       </div>
       <details id="backup">
         <summary style="cursor:pointer">Full backup and restore</summary>
-        <p class="hint">Includes all banks, results, bookmarks and unfinished quizzes. Restoring replaces these in this browser.</p>
+        <p class="hint">Includes all banks, results, exam profiles, bookmarks and unfinished quizzes. Restoring replaces these in this browser.</p>
         <div class="btn-row">
           <button class="btn" id="backupAll">Back up everything</button>
           <button class="btn" id="restoreAll">Restore full backup…</button>
@@ -71,10 +75,27 @@
         <button class="mode selected" id="modePractice" data-mode="practice" aria-pressed="true">Practice</button>
         <button class="mode" id="modeTest" data-mode="test" aria-pressed="false">Test</button>
       </div>
-      <p class="hint" id="modeHint">Get feedback after each answer.</p>
+      <div id="practiceOptions">
+        <label>Question selection
+          <select id="focus">
+            <option value="">Regular practice</option>
+            <option value="smart">Smart practice</option>
+            <option value="due">Due for review</option>
+            <option value="weak">Weak chapters</option>
+            <option value="unseen">Unseen questions</option>
+          </select>
+        </label>
+        <p id="modeHint" class="hint">Get feedback after each answer.</p>
+      </div>
       <div class="study-box" id="timing" hidden>
-        <label>Time limit <input type="number" id="minutes" min="0" max="1440" value="0"> minutes</label>
-        <div class="hint">0 for untimed. The clock keeps running if you leave.</div>
+        <label>Exam profile<select id="profiles"><option value="">Custom test</option></select></label>
+        <div class="testFields">
+          <label>Minutes<input type="number" id="minutes" min="0" max="1440" value="0" required></label>
+          <label>Pass mark (%)<input type="number" id="target" min="1" max="100" value="70" required></label>
+        </div>
+        <div class="hint">0 minutes for untimed. Time continues while away.</div>
+        <label class="weightToggle"><input id="weighted" type="checkbox"> Set chapter weights</label>
+        <p class="hint" id="weightHint" hidden>Enter weights from 1 to 100. A weight of 2 gets twice the share of 1 when possible. Counts show planned / available.</p>
       </div>
       <div class="study-box" id="scope" hidden>
         <label id="collectionField" hidden>Collection
@@ -100,7 +121,7 @@
         <label class="switch"><input type="checkbox" aria-label="Randomize question order" id="shuffleToggle" checked><span class="track"></span></label>
       </div>
 
-      <div class="toggle-row">
+      <div class="toggle-row" id="balanceRow">
         <div>
           <div class="label">Balance across chapters</div>
           <div class="sublabel">Draw questions evenly from every chapter.</div>
@@ -112,6 +133,15 @@
         <div><div class="label">Shuffle answer choices</div>
           <div class="sublabel">Keep order-dependent options in place.</div></div>
         <label class="switch"><input aria-label="Shuffle answer choices" type="checkbox" id="mixAnswers"><span class="track"></span></label>
+      </div>
+      <div id="saveOptions" hidden>
+        <label>Profile name<input id="profileName" maxlength="60" placeholder="e.g. Timed mock exam"></label>
+        <p class="hint">Profiles save test settings and selected chapters. Loading one clears bookmark and collection filters.</p>
+        <div class="btn-row">
+          <button id="saveProfile" class="btn">Save profile</button>
+          <button id="deleteProfile" class="link" hidden>Delete profile</button>
+        </div>
+        <p class="hint" role="status" id="profileStatus"></p>
       </div>
       </section>
     </aside>

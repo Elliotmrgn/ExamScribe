@@ -92,6 +92,37 @@ individual answers for coverage, accuracy or mastery.
 - Use A–E to answer, arrows to navigate, F to flag, Shift+B to bookmark and Z for exhibits.
   Enter checks or advances when a button does not have focus.
 
+### Adaptive practice
+
+Choose **Set up practice** on the dashboard to prepare a recommended set. Check the
+selection and length before starting. You can also choose a focus in **Quiz setup**.
+
+- **Smart practice** prioritizes due misses, other due reviews and unseen material, then
+  fills remaining slots from recent attempts. Weaker chapters come first within a group.
+- **Due for review** includes only questions whose scheduled time has arrived.
+- **Weak chapters** includes chapters below 80% based on the latest submitted answer to
+  each current question version. Chapters without answers have no rating.
+- **Unseen questions** includes playable questions with no submitted answer for this version.
+
+A missed question returns after 10 minutes. Correct answers progress through intervals of
+1, 3, 7, 14 and 30 days, then repeat every 30 days. Correct repeats before the due time
+leave the current review date unchanged. Both quiz modes count on completion. Skips,
+unchecked answers and older summaries without answer records do not change the schedule.
+Editing a question starts its new version fresh. Historical scores remain unchanged.
+
+### Exam profiles
+
+In **Test**, choose a pass mark, duration, length, chapters and shuffle options.
+Enable **Set chapter weights** to distribute questions by relative weight. For example,
+weights 3 and 1 normally give a four-question test three questions from the first chapter
+and one from the second. Counts preview the split. If a chapter runs out of questions,
+remaining slots go to other selected chapters.
+
+Name the profile and choose **Save profile**. Profiles belong to the current bank.
+Loading one clears bookmarks-only and collection filters. The default pass mark is 70%.
+Qualification uses the exact fraction correct before rounding. These settings are personal
+practice targets and do not reproduce official exam scoring.
+
 ### Manage questions
 
 Choose **Manage** on a bank to browse playable questions, search text, choices,
@@ -117,7 +148,7 @@ and full backups contain notes, corrections and previous versions, so share them
 ### Backups and history
 
 Use **Export** for one question bank. Under **Full backup and restore**, choose
-**Back up everything** to save all banks, bookmarks, unfinished quizzes, results and answer history to JSON.
+**Back up everything** to save all banks, exam profiles, bookmarks, unfinished quizzes, results and answer history to JSON.
 **Restore full backup** replaces all stored study data in the current browser after confirmation.
 Keep a backup before changing browsers, clearing site data or restoring an older file.
 
@@ -137,6 +168,8 @@ web/                  The web app (current)
   js/scraper.js       PDF text extraction + question/answer/chapter matching
   dashboard.css       Responsive dashboard layout
   paper.css           Shared study workspace colors and fonts
+  js/adaptive.js      Review scheduling, focus selection and weighted test allocation
+  js/profiles.js      Bank-specific exam settings and distribution preview
   js/analytics.js     Progress and mastery calculations
   js/dashboard.js     Interactive chart, chapter practice and history review
   js/index.js         Home page actions and backup controls

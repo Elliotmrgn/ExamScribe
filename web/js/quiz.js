@@ -1,3 +1,4 @@
+import { focusNames, focusPool, studyPlan, weightedPool } from './adaptive.js';
 import { bankItems } from './questions.js';
 import { quizItems, correctKeys, isCorrect, isGradable, buildAttempts } from './grading.js';
 import { getBank, getStudy, saveStudy, listResults } from './store.js';
@@ -52,7 +53,11 @@ try {
 if (!book) die('Bank unavailable. Choose another bank on the home page.');
 
 bookName.textContent = book.source.fileName || book.source.title || 'Question bank';
-modeBadge.textContent = mode === 'test' ? 'Test' : 'Practice';
+const config = draft ? new URLSearchParams(draft.settings) : params;
+const requested = config.get('focus');
+const focus = mode === 'practice' && Object.hasOwn(focusNames,requested) ? requested : '';
+const target = mode === 'test' ? Math.min(100,Math.max(1,parseInt(config.get('target'),10) || 70)) : 70;
+modeBadge.textContent = mode === 'test' ? 'Test' : focusNames[focus] ?? 'Practice';
 
 // ---------- build pool ----------
 
@@ -70,11 +75,26 @@ if (params.has('retry') && !draft) {
   const misses = new Set(result?.attempts?.filter(a => !a.correct).map(a => a.questionId));
   gradable = all.filter(it => misses.has(it.q.id));
 }
+if (!draft && focus) {
+  const plan = studyPlan(all,await listResults(bankId));
+  gradable = focusPool(shuffleWanted ? shuffle(gradable) : gradable,plan,focus);
+  if (!gradable.length) die('No questions match this review. Choose another practice set.');
+}
 if (draft) gradable = all;
 if (!gradable.length) { die('This bank has no gradable questions.'); }
 
 function selectItems() {
   if (params.has('retry')) return shuffle(gradable);
+  if (focus) return gradable.slice(0,count);
+  if (mode === 'test' && params.has('weight')) {
+    const values = params.getAll('weight').map(Number);
+    const weights = new Map(chapters.map((key,i)=>[key,values[i]]));
+    if (values.length !== chapters.length || values.some(n=>!Number.isInteger(n) || n<1 || n>100)) {
+      die('Invalid chapter weights. Check your exam profile.');
+    }
+    const pool = weightedPool(shuffleWanted ? shuffle(gradable) : gradable,count,weights);
+    return shuffleWanted ? shuffle(pool) : pool;
+  }
   let pool;
   if (balance) {
     // round-robin across chapters so every domain is represented
@@ -370,7 +390,13 @@ async function showResults(timedOut = false) {
   const pct = gradeableCount ? Math.round((correctCount / gradeableCount) * 100) : 0;
   const pctEl = $('resPct');
   pctEl.textContent = `${pct}%`;
-  pctEl.className = `pct ${pct >= 70 ? 'pass' : 'fail'}`;
+  const passed = correctCount * 100 >= gradeableCount * target;
+  pctEl.className = `pct ${passed ? 'pass' : 'fail'}`;
+  if (mode === 'test') {
+    const required = Math.ceil(gradeableCount * target / 100);
+    $('targetResult').textContent = (passed ? 'Passed' : 'Below target') + ' · Pass mark ' + target + '% (' + required + ' correct required)';
+  }
+  if (focus) $('retakeBtn').hidden = true;
   $('resFrac').textContent = `${correctCount} correct out of ${gradeableCount} graded question${gradeableCount === 1 ? '' : 's'}`;
 
   if (timedOut) $('resFrac').textContent += ' · Time expired';
@@ -407,7 +433,7 @@ async function showResults(timedOut = false) {
   status.textContent = 'Saving…';
   try {
     const resultId = await persist({
-      timedOut,
+      timedOut, focus, ...(mode === 'test' ? {target,passed} : {}),
       attempts: buildAttempts(items, answers, revealed),
       bankId,
       bankName: book.source.fileName || book.source.title || '',

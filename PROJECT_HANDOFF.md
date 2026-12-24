@@ -35,8 +35,8 @@ contains three Sybex practice-test books:
    resume, retry misses, keyboard shortcuts and exhibit zoom.
 3. **Dashboard and statistics (implemented 2026-12-23)** — home redesign, trends, chapter mastery, coverage and history.
 4. **Bank management (implemented 2026-12-23)** — question browser, editor, import review and corrections, notes and collections.
-5. **Adaptive learning (next)** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
-6. **Distribution and advanced features** — offline installation, desktop packaging, OCR and optional AI.
+5. **Adaptive learning (implemented 2026-12-23)** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
+6. **Distribution and advanced features (next)** — offline installation, desktop packaging, OCR and optional AI.
 
 ## Architecture / files
 
@@ -46,6 +46,8 @@ contains three Sybex practice-test books:
 | `web/quiz.html`, `web/js/quiz.js` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
 | `web/manage.html`, `web/manage.css`, `web/js/manage.js` | Per-bank search and review, editor, notes and named collections. |
 | `web/js/questions.js` | Source and revision lookup, collection names, extraction warnings. |
+| `web/js/adaptive.js` | Review schedule, study priorities, weak areas, recommendation and weighted selection. |
+| `web/js/profiles.js` | Per-bank exam profile editor, chapter weights and selection preview. |
 | `web/js/analytics.js` | Pure score, unique coverage, first answer, all answers and latest-answer chapter metrics. |
 | `web/js/dashboard.js` | Interactive score series, chapter practice actions, filterable history with per-question review. |
 | `web/paper.css`, `web/dashboard.css` | Shared paper palette and responsive dashboard styles. |
@@ -178,6 +180,30 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   images or many revisions increase local storage and backup size. Review flags are
   heuristics, not proof that the answer key is correct.
 
+## Phase 5 adaptive learning
+
+- The existing Practice mode defaults to regular selection. `focus=smart|due|weak|unseen`
+  ranks or filters eligible items after chapter, collection and bookmark filters. Ranked sets
+  replace round-robin balancing. Shuffling randomizes ties. The dashboard suggestion prepares
+  a bank-wide set or selects the weakest chapter, leaving Start quiz to the learner.
+- `studyPlan` derives state from bank-specific completed results in date and ID order.
+  Only submitted answers on active revisions count. Skips, unchecked, summaries and excluded
+  questions are ignored. Unlike historical coverage, a new revision starts unseen. Weak means
+  below 80% latest correctness across attempted current versions. There is no minimum sample
+  beyond one answer. Schedule times use local device time and quiz completion timestamps.
+- A miss resets the streak for a 10-minute retry. Correct answers advance through 1, 3, 7,
+  14 and 30 days. Early correct repeats keep the due date. Smart order is due misses, due
+  successes, unseen, recent misses, recent successes. Ties prioritize lower chapter scores and
+  earlier review dates. No background notifications or external services.
+- IndexedDB remains v3. Optional `study.profiles` stores per-bank named settings including
+  relative weights, length, minutes, target and shuffle options. Profile edits and quiz saves
+  preserve each other in transactions. Included in full v2 backups only. Profile loading clears
+  collection and bookmark filters. Weighted preview and selection use the same allocator.
+  Draft settings preserve actual test parameters even if the saved profile changes.
+- Run `node tests/adaptive.mjs` and `node tests/analytics.mjs` for deterministic checks.
+  The browser suite also covers smart selection, disabled empty sets, profile backup, delete,
+  weighting, pass mark and resume.
+
 ## Quiz design (web/js/quiz.js)
 
 - Start parameters include bank, mode, count, shuffle, balance, repeated chapter keys, bookmarks,
@@ -195,7 +221,7 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   chip); multi-answer items need a Check button.
 - **Test:** answer freely, navigate via dots, grade at end. Unanswered or flagged → in-page confirm modal
   (native `confirm()` broke browser automation and looks out of place — do not reintroduce).
-- **Results:** big pct (pass ≥ 70%), per-chapter breakdown bars, missed-question review with
+- **Results:** big pct (test pass mark configurable, default 70% before rounding), per-chapter breakdown bars, missed-question review with
   explanations, `saveStudy` → IndexedDB → shown in the home page quiz history.
 - multiAnswer grading = set equality; `answer === null` items excluded from test grading.
 
@@ -316,3 +342,11 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   including moved chapters, replacement exhibit, corrected key, collection quiz, reverting
   edits, restoring an in-progress quiz and historical review. All three PDFs imported.
   CCNA verified with 1,172 playable and 10 missing keys. Phase 5 next.
+
+- Phase 5 started. Derive review dates from completed, submitted answers on the current
+  revision. Keep regular Practice and Test available. Store custom exam profiles by bank.
+
+- 2026-12-23: Phase 5 implemented. Added study recommendations, adaptive practice choices,
+  spaced review and weighted exam profiles. Inspected desktop and mobile layouts in Edge.
+  Both Node suites and browser regressions passed, including all sample PDFs, resumed
+  3:1 weighted test, pass mark, profile deletion and full restore. Phase 6 next.

@@ -321,6 +321,93 @@ async function management(browser) {
   console.log('Management, correction, validation, search, collection, restore, exclusion and draft history passed');
 }
 
+async function adaptive(browser) {
+  const p = await pageFor(browser);
+  await p.goto(base);
+  const chapters = ['Identity and access','Network security'].map((title,i)=>({
+    title,number:i+1,questions:Array.from({length:5},(_,j)=>({
+      number:j+1,id:i+'-'+j,text:title+' question '+j,answer:'A',
+      choices:[{key:'A',text:'Yes'},{key:'B',text:'No'}],
+    }))
+  }));
+  const book = {source:{fileName:'Security practice tests.pdf'},stats:{chapters:2,questions:10,answered:10},chapters};
+  const result = {id:1,date:Date.now()-3600000,mode:'practice',bankId:'study',bankName:book.source.fileName,
+    total:2,correct:1,pct:50,attempts:chapters.map((c,i)=>({
+      questionId:c.questions[0].id,correct:!!i,expected:['A'],selected:[i?'A':'B'],status:'answered',
+    }))};
+  p.on('dialog',d=>d.accept());
+  await p.setInputFiles('#restoreFile',{name:'demo.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({
+    format:'ExamScribe',version:1,banks:[{id:'study',book,savedAt:1}],results:[result],
+  }))});
+  await p.click('#prepare');
+  assert.equal(await p.inputValue('#focus'),'due');
+  assert.equal(await p.textContent('#lengthBadge'),'1');
+  await p.selectOption('#focus','unseen');
+  assert.equal(await p.textContent('#lengthBadge'),'8');
+  await p.selectOption('#focus','weak');
+  assert.equal(await p.textContent('#lengthBadge'),'5');
+  await p.selectOption('#focus','smart');
+  await p.focus('#lengthSlider');
+  await p.keyboard.press('Home');
+  await p.click('#startBtn');
+  await p.waitForSelector('#options .option');
+  assert.equal(await p.textContent('#qText'),'Identity and access question 0');
+  await p.click('[data-key="A"]');
+  await p.click('#nextBtn');
+  await p.getByText('Results saved').waitFor();
+  await p.goto(base);
+  await p.selectOption('#focus','due');
+  assert.equal(await p.isDisabled('#startBtn'),true);
+  await p.click('#modeTest');
+  await p.fill('#target','80');
+  await p.fill('#minutes','45');
+  await p.check('#weighted');
+  await p.locator('.weight').first().fill('3');
+  await p.focus('#lengthSlider');
+  await p.keyboard.press('Home');
+  for(let i=0;i<3;i++) await p.keyboard.press('ArrowRight');
+  assert.deepEqual(await p.locator('#chapters small').allTextContents(),['3 / 5','1 / 5']);
+  await p.fill('#profileName','Domain review');
+  await p.click('#saveProfile');
+  await p.getByText('Profile saved.').waitFor();
+  if (process.env.CAPTURE_UI) {
+    await p.setViewportSize({width:390,height:844});
+    await p.locator('#settings').screenshot({path:'tools/profile.png'});
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
+  }
+  await p.reload();
+  await p.click('#modeTest');
+  await p.selectOption('#profiles','Domain review');
+  assert.equal(await p.textContent('#lengthBadge'),'4');
+  await p.click('#startBtn');
+  await p.click('#leave');
+  await p.click('#resume');
+  for (let i=0;i<4;i++) {
+    await p.click(i===3?'[data-key="B"]':'[data-key="A"]');
+    await p.click('#nextBtn');
+  }
+  await p.getByText('Results saved').waitFor();
+  assert.match(await p.textContent('#targetResult'),/Below target.*80%/);
+  const saved = await p.evaluate(async()=> (await import('./js/store.js')).listResults('study'));
+  assert.equal(saved.at(-1).attempts.filter(a=>a.chapter===1).length,3);
+  await p.goto(base);
+  await p.click('#backup summary');
+  const download = p.waitForEvent('download');
+  await p.click('#backupAll');
+  const path = await (await download).path();
+  const fresh = await pageFor(browser);
+  fresh.once('dialog',d=>d.accept());
+  await fresh.goto(base);
+  await fresh.setInputFiles('#restoreFile',path);
+  await fresh.click('#modeTest');
+  await fresh.selectOption('#profiles','Domain review');
+  assert.equal(await fresh.inputValue('#minutes'),'45');
+  fresh.once('dialog',d=>d.accept());
+  await fresh.click('#deleteProfile');
+  await fresh.getByText('Profile deleted. Current settings kept.').waitFor();
+  console.log('Adaptive sets, recommendations, targets, weighted profiles, resume and restore passed');
+}
+
 async function samples(browser) {
   for (const [prefix, expected] of [['David',[993,993,0,0]],['Jon',[1182,1172,9,1]],['Mike',[959,959,0,0]]]) {
     const file = fs.readdirSync('Example PDFs').find(f => f.startsWith(prefix));
@@ -375,6 +462,7 @@ async function samples(browser) {
 (async () => {
   const browser = await chromium.launch({channel:'msedge'});
   try {
+    await adaptive(browser);
     await management(browser);
     await dashboard(browser);
     await history(browser);

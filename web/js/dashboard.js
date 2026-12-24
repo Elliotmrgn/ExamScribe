@@ -1,3 +1,4 @@
+import { focusNames } from './adaptive.js';
 import { atRevision } from './questions.js';
 import { analyze, percent } from './analytics.js';
 
@@ -9,7 +10,7 @@ function el(tag, text, cls) {
 }
 const $ = id => document.getElementById(id);
 const date = ms => new Date(ms).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
-const mode = r => r.mode === 'test' ? 'Test' : 'Practice';
+const mode = r => r.mode === 'test' ? 'Test' : Object.hasOwn(focusNames,r.focus) ? focusNames[r.focus] : 'Practice';
 const score = r => percent(r.correct,r.total);
 
 function trend(history) {
@@ -64,6 +65,9 @@ function trend(history) {
 
 function detail(result, questions) {
   const body = el('div',null,'review');
+  if (result.mode === 'test' && result.target) {
+    body.append(el('p',(result.passed ? 'Passed' : 'Below target') + ' · Pass mark ' + result.target + '%'));
+  }
   if (Array.isArray(result.perChapter)) {
     for (const row of result.perChapter) {
       body.append(el('p',row.title + ' · ' + row.correct + ' / ' + row.total));

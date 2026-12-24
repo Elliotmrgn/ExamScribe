@@ -111,6 +111,11 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
   On small screens the results list sits above the selected question. The active result
   uses the same blue tint as the selected bank. Review warnings use amber text on pale paper.
 
+- **Study recommendation** sits between the progress totals and the score chart. Keep
+  due, unseen and weak chapter counts together with one action to prepare the next set.
+- **Exam profiles** use the existing setup pane. Place planned and available question counts
+  beside each chapter weight, with profile save and delete controls below the settings.
+
 ## Do's and Don'ts
 
 ### Do:

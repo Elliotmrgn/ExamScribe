@@ -1,3 +1,4 @@
+import { validProfile } from './adaptive.js';
 import { atRevision } from './questions.js';
 
 // IDs are scoped to a bank. Repeated printed numbers occur in real PDFs.
@@ -80,6 +81,7 @@ export function validateSnapshot(data) {
     requireValid(banks.has(row?.id) && !seen.has(row.id) &&
       Array.isArray(row.bookmarks) && row.bookmarks.every(nonempty));
     seen.add(row.id);
+    requireValid(row.profiles === undefined || (Array.isArray(row.profiles) && row.profiles.every(validProfile)));
     const d = row.draft;
     if (d === null) continue;
     const questions = new Map(banks.get(row.id).chapters.flatMap(c => c.questions.map(q => [q.id,q])));
