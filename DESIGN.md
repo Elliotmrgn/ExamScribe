@@ -72,7 +72,7 @@ components:
 
 ## Handoff | 2026-12-24
 
-Phases 1 through 4 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
+Phases 1 through 5 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
 **Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
@@ -127,6 +127,15 @@ Edge smoke checks at 1150 and 510 pixels covered five synthetic books, reversed 
 - At 760px and below the columns stack. On small screens at least 600px tall the summary and start action stay at the bottom of the viewport while scrolling the setup section.
 - Headless Edge checks with synthetic data covered Practice and Test launches, length presets, empty chapter and bookmark filters, shuffling, weighted distribution, saving and loading a timed profile, and 390px layout. Run the complete browser suite when Node and Playwright are available. Physical phone testing and portable rebuild remain outstanding.
 - Files changed include web/index.html, web/dashboard.css, web/js/index.js, web/js/profiles.js and tests/browser.cjs. Refresh web/assets.js after web changes. Phase 5 focuses on the active quiz and feedback experience.
+
+### Phase 5 | Active Practice and Test
+
+- The question page uses Source Sans 3 for prompts and answers, a Lora heading and a small source reference. Reserve Mango illustrations for breaks between tasks. Save and exit, mode and the timer or practice score stay in the header.
+- Practice locks checked choices and adds explicit verdicts beside the answers. Notes and explanations sit below the choices. Multi-answer practice waits for Check answers. Test choices stay editable with no correctness cues until submission.
+- The progress bar counts checked Practice questions or Test questions with a selection. The heading shows position separately. The question grid moves below the prompt at 900px. It stays visible while scrolling on taller desktop screens.
+- Native answer and navigator buttons support keyboard focus. Letter shortcuts follow displayed answer order. Shift+F flags even when F is a choice. Shift+B bookmarks, arrows navigate, Z opens the exhibit and Enter activates a focused control or checks/advances. The test confirmation dialog defaults to Keep working.
+- Edge smoke tests used synthetic CCNA questions at 1100px and a 390px frame. Checked feedback, score concealment, changing Test answers, flags, bookmarks, navigation, multiple answers, canceling and accepting an incomplete test and saving the grade. Full Playwright, physical devices, Ollama, timed expiry and the Windows rebuild remain unverified in this phase.
+- Main files are web/quiz.html, web/quiz.css and web/js/quiz.js. The shared quiz base and results styles still live in quiz.html. Phase 6 covers results, history and review. Preserve source answer mappings when answers are shuffled.
 
 ## Color and type
 

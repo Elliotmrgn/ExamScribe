@@ -43,6 +43,10 @@ async function history(browser) {
   await p.waitForSelector('#dots .dot');
   assert.equal(await p.locator('#dots .dot').count(),2);
   await p.click('[data-key="A"]');
+  assert.equal(await p.textContent('#completion'),'1 of 2 checked');
+  assert.equal(await p.isDisabled('.option.correct'),true);
+  assert.equal(await p.textContent('.option.correct .answerMark'),'Correct');
+  assert.equal(await p.getAttribute('.dot.current','aria-current'),'step');
   await p.click('#nextBtn');
   await p.click('#nextBtn');
   await p.getByText('Results saved').waitFor();
@@ -54,7 +58,14 @@ async function history(browser) {
   await p.waitForSelector('#dots .dot');
   assert.equal(await p.locator('#dots .dot').count(),2);
   await p.click('[data-key="B"]');
+  assert.equal(await p.textContent('#completion'),'1 of 2 answered');
+  assert.equal(await p.locator('.answerMark').count(),0);
+  assert.equal(await p.isVisible('#feedback'),false);
+  assert.equal(await p.getAttribute('.option.selected','aria-pressed'),'true');
   await p.click('#nextBtn');
+  await p.click('#nextBtn');
+  await p.keyboard.press('Escape');
+  await p.waitForSelector('#confirmModal',{state:'hidden'});
   await p.click('#nextBtn');
   await p.click('#confirmOk');
   await p.getByText('Results saved').waitFor();

@@ -53,7 +53,7 @@ try {
 }
 if (!book) die('Bank unavailable. Choose another bank on the home page.');
 
-bookName.textContent = book.source.fileName || book.source.title || 'Question bank';
+bookName.textContent = String(book.source.fileName || book.source.title || 'Question bank').replace(/\.pdf$/i,'');
 const config = draft ? new URLSearchParams(draft.settings) : params;
 const requested = config.get('focus');
 const focus = mode === 'practice' && Object.hasOwn(focusNames,requested) ? requested : '';
@@ -183,12 +183,16 @@ bookSub.textContent = `${items.length} question${items.length === 1 ? '' : 's'} 
 function renderDots() {
   dots.innerHTML = '';
   items.forEach((it, i) => {
-    const d = document.createElement('div');
+    const d = document.createElement('button');
     d.className = 'dot';
     if (flags[i]) d.classList.add('flagged');
     if (answers[i].size) d.classList.add('answered');
     if (i === idx) d.classList.add('current');
     if (revealed[i]) d.classList.add(isCorrect(it, answers[i]) ? 'correct' : 'wrong');
+    const state = revealed[i] ? (d.classList.contains('correct') ? 'correct' : 'incorrect') :
+      answers[i].size ? 'answered' : 'unanswered';
+    d.setAttribute('aria-label', 'Question ' + (i+1) + ', ' + state + (flags[i] ? ', flagged' : ''));
+    if (i === idx) d.setAttribute('aria-current','step');
     d.textContent = String(i + 1);
     d.title = `${it.chTitle} — #${it.q.number}`;
     d.addEventListener('click', () => { idx = i; render(); });
@@ -196,6 +200,7 @@ function renderDots() {
   });
 }
 
+let renderedIndex;
 function render() {
   if (finished) return;
   persist();
@@ -208,17 +213,20 @@ function render() {
   $('nextFlag').textContent = 'Next flag (' + flags.filter(Boolean).length + ')';
   const it = items[idx];
   const q = it.q;
-  qBar.style.width = `${Math.round(((idx + 1) / items.length) * 100)}%`;
+  const done = mode === 'practice' ? answeredCount : answers.filter(a=>a.size).length;
+  $('completion').textContent = done + ' of ' + items.length + (mode === 'practice' ? ' checked' : ' answered');
+  qBar.style.width = (done / items.length * 100) + '%';
   qCount.textContent = `Question ${idx + 1} of ${items.length}`;
   chips.innerHTML = `
     <span class="chip">${escapeHtml(it.chTitle)}</span>
-    <span class="chip">Question ${escapeHtml(q.number)}</span>
+    <span class="chip">Book question ${escapeHtml(q.number)}</span>
     ${q.page ? `<span class="chip">Page ${escapeHtml(q.page)}</span>` : ''}
-    ${q.multiAnswer ? '<span class="chip">multiple answers</span>' : ''}`;
+    ${q.multiAnswer ? '<span class="chip">Select all that apply</span>' : ''}`;
   qText.textContent = q.text;
   if (q.image) { qImg.src = q.image; qImg.style.display = 'block'; }
   else { qImg.style.display = 'none'; qImg.removeAttribute('src'); }
 
+  const focusedChoice = optionsEl.contains(document.activeElement) ? document.activeElement.dataset.key : null;
   optionsEl.innerHTML = '';
   optionsEl.classList.remove('locked');
   feedback.className = 'feedback';
@@ -229,16 +237,24 @@ function render() {
   for (const [pos,key] of orders[idx].entries()) {
     const ch = q.choices.find(c => c.key === key);
     const label = q.choices[pos].key;
-    const opt = document.createElement('div');
+    const opt = document.createElement('button');
     opt.className = 'option';
     opt.dataset.key = label;
-    opt.innerHTML = `<div class="key">${escapeHtml(label)}</div><div>${escapeHtml(ch.text)}</div>`;
+    opt.innerHTML = `<span class="key">${escapeHtml(label)}</span><span class="choiceText">${escapeHtml(ch.text)}</span>`;
+    opt.setAttribute('aria-pressed',answers[idx].has(ch.key));
     if (answers[idx].has(ch.key)) opt.classList.add('selected');
     if (locked) {
       const ck = correctKeys(it);
       if (ck.has(ch.key)) opt.classList.add('correct');
       else if (answers[idx].has(ch.key)) opt.classList.add('wrong');
+      opt.disabled = true;
       optionsEl.classList.add('locked');
+      if (ck.has(ch.key) || answers[idx].has(ch.key)) {
+        const mark = document.createElement('span');
+        mark.className = 'answerMark';
+        mark.textContent = ck.has(ch.key) ? 'Correct' : 'Incorrect';
+        opt.append(mark);
+      }
     }
     opt.addEventListener('click', () => onChoice(ch.key));
     optionsEl.appendChild(opt);
@@ -251,8 +267,15 @@ function render() {
   nextBtn.textContent = last ? (mode === 'test' ? 'Finish ✓' : 'See results ✓') : 'Next →';
   renderDots();
   const active = dots.children[idx];
-  if (active) dots.scrollTop = active.offsetTop - dots.offsetTop - dots.clientHeight / 2;
+  if (active) dots.scrollTop = active.offsetTop - (dots.clientHeight - active.offsetHeight) / 2;
   updateScoreChip();
+  if (renderedIndex !== undefined && renderedIndex !== idx) {
+    qCount.focus({preventScroll:true});
+    window.scrollTo(0,0);
+  } else if (focusedChoice && !locked) {
+    [...optionsEl.children].find(el=>el.dataset.key === focusedChoice)?.focus({preventScroll:true});
+  }
+  renderedIndex = idx;
 }
 
 function escapeHtml(s) {
@@ -266,7 +289,6 @@ function onChoice(key) {
   if (it.q.multiAnswer) {
     if (answers[idx].has(key)) answers[idx].delete(key); else answers[idx].add(key);
     render();
-    if (mode === 'practice') checkBtn.style.display = answers[idx].size ? 'inline-flex' : 'none';
   } else {
     answers[idx] = new Set([key]);
     if (mode === 'practice') { reveal(); }
@@ -281,6 +303,10 @@ function reveal() {
   answeredCount++;
   if (isCorrect(it, answers[idx])) correctCount++;
   render();
+  nextBtn.focus({preventScroll:true});
+  if (feedback.getBoundingClientRect().top > innerHeight - 140) {
+    feedback.scrollIntoView({block:'start'});
+  }
 }
 
 function showFeedback(it) {
@@ -299,7 +325,7 @@ function showFeedback(it) {
 function updateScoreChip() {
   if (mode === 'practice') {
     scoreChip.style.display = 'inline-block';
-    scoreChip.textContent = `✓ ${correctCount} / ${answeredCount}`;
+    scoreChip.textContent = answeredCount ? `${correctCount} / ${answeredCount} correct` : '';
   } else {
     scoreChip.style.display = 'none';
   }
@@ -319,9 +345,11 @@ const confirmModal = $('confirmModal'), confirmMsg = $('confirmMsg');
 function askConfirm(msg) {
   return new Promise(resolve => {
     confirmMsg.textContent = msg;
-    confirmModal.style.display = 'grid';
-    $('confirmOk').onclick = () => { confirmModal.style.display = 'none'; resolve(true); };
-    $('confirmCancel').onclick = () => { confirmModal.style.display = 'none'; resolve(false); };
+    confirmModal.returnValue = '';
+    confirmModal.onclose = () => resolve(confirmModal.returnValue === 'finish');
+    $('confirmOk').onclick = () => confirmModal.close('finish');
+    $('confirmCancel').onclick = () => confirmModal.close();
+    confirmModal.showModal();
   });
 }
 
@@ -366,7 +394,7 @@ async function finishTest(timedOut = false) {
       !(await askConfirm(`${skipped} unanswered · ${flagged} flagged. Finish anyway?`))) return;
   if (finished) return;
   if (timedOut) {
-    $('confirmCancel').click();
+    if (confirmModal.open) confirmModal.close();
     $('viewer').close();
   }
   for (let i = 0; i < items.length; i++) {
@@ -386,7 +414,9 @@ async function showResults(timedOut = false) {
   if (finished) return;
   finished = true;
   clearInterval(timer);
-  quizArea.style.display = 'none';
+  $('leave').hidden = $('clock').hidden = true;
+  window.scrollTo(0,0);
+  quizArea.hidden = true;
   resultsArea.style.display = 'block';
   const gradeableCount = items.filter(isGradable).length;
   const pct = gradeableCount ? Math.round((correctCount / gradeableCount) * 100) : 0;
@@ -494,16 +524,20 @@ $('closeImage').onclick = () => $('viewer').close();
 
 document.addEventListener('keydown', e => {
   if (finished || e.ctrlKey || e.altKey || e.metaKey || e.repeat ||
-      $('viewer').open || confirmModal.style.display === 'grid') return;
+      $('viewer').open || confirmModal.open) return;
   const key = e.key.toUpperCase();
-  if (key === 'ENTER' && e.target.tagName === 'BUTTON') return;
+  if (key === 'ENTER' && e.target.matches('button,summary')) return;
   const pos = items[idx].q.choices.findIndex(c => c.key === key);
   if (key === 'B' && e.shiftKey) $('bookmark').click();
-  else if (pos >= 0) onChoice(orders[idx][pos]);
+  else if (key === 'F' && e.shiftKey) $('flag').click();
+  else if (pos >= 0) {
+    qCount.focus({preventScroll:true});
+    onChoice(orders[idx][pos]);
+  }
   else if (key === 'ARROWLEFT') prevBtn.click();
   else if (key === 'ARROWRIGHT' && idx < items.length-1) nextBtn.click();
   else if (key === 'F') $('flag').click();
-  else if (key === 'Z' || (key === 'ENTER' && e.target === qImg)) qImg.click();
+  else if (key === 'Z' || (['ENTER',' '].includes(key) && e.target === qImg)) qImg.click();
   else if (key === 'ENTER') (checkBtn.style.display === 'none' ? nextBtn : checkBtn).click();
   else return;
   e.preventDefault();
@@ -523,5 +557,6 @@ window.addEventListener('pageshow', e => { if (e.persisted && !finished) locatio
 const timer = deadline ? setInterval(expired, 250) : null;
 document.addEventListener('visibilitychange', expired);
 loading.style.display = 'none';
-quizArea.style.display = 'block';
+quizArea.hidden = false;
+$('leave').hidden = false;
 if (!expired()) render();

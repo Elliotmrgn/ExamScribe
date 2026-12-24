@@ -1,0 +1,98 @@
+/* Cozy Ink reading view */
+button { font-family:inherit }
+header { padding-inline:max(4%, (100% - 1120px) / 2); border-color:var(--accent) }
+header .book { font:600 1.14rem/1.35 var(--serif); color:var(--accent) }
+header .sub { font-size:.9rem }
+.mode-badge,.score-chip { background:none; border:none; font-size:.98rem; padding:0 }
+.mode-badge { color:var(--rust) }
+#clock { white-space:nowrap; font-size:1.18rem; color:var(--accent) }
+#clock:empty { display:none }
+#leave { background:none; border-color:var(--accent); color:var(--accent); border-radius:6px }
+main:has(#quizArea:not([hidden])) { max-width:1120px; width:92%; padding:32px 0 64px }
+.readingDesk { display:grid; grid-template-columns:minmax(0,1fr) 248px; gap:4%; align-items:start }
+.questionPage { padding:clamp(20px,3vw,38px); border-radius:10px; box-shadow:0 3px var(--raised) }
+.pageTop { display:flex; justify-content:space-between; flex-wrap:wrap; align-items:center; gap:12px }
+#qCount,.readingDesk h2 { font:600 1.38rem/1.3 var(--serif); color:var(--accent); margin:0 }
+#qCount { font-size:clamp(1.35rem,2.3vw,1.85rem); outline:none }
+.pageTop .tools { margin:0 }
+.tools .btn,.readingDesk .btn { border-radius:6px; font-size:1rem }
+.pageTop .btn { background:transparent; font-size:.92rem; color:var(--accent) }
+#flag:before,#bookmark:before { content:""; width:12px; height:16px; background:currentColor }
+#flag:before { clip-path:polygon(0 0,100% 0,78% 30%,100% 60%,15% 60%,15% 100%,0 100%) }
+#bookmark:before { clip-path:polygon(0 0,100% 0,100% 100%,50% 72%,0 100%) }
+.chips { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--muted); font-size:.94rem;
+  margin:10px 0 22px; border-bottom:1px solid var(--border); padding-bottom:16px; overflow-wrap:anywhere }
+.chip:first-child { color:var(--rust); font-weight:600 }
+.chip + .chip { border-left:1px solid var(--border); padding-left:12px }
+.qtext { font-size:clamp(1.15rem,1.75vw,1.32rem); line-height:1.56; max-width:68ch; margin-bottom:20px }
+.qtext,.choiceText,.explain { white-space:pre-wrap }
+.option { text-align:left; font-size:1.08rem; line-height:1.5; color:var(--text);
+  background:var(--panel); border-radius:7px; padding:12px 14px; min-height:50px }
+.choiceText { min-width:0 }
+.option .key { border:0; color:var(--accent); background:var(--raised); font-size:.96rem }
+.option.selected:not(.correct,.wrong) { box-shadow:inset 3px 0 var(--accent) }
+.option:disabled { opacity:1 }
+.answerMark { font-weight:700; font-size:.95rem; margin-left:auto; color:var(--good) }
+.wrong .answerMark { color:var(--bad) }
+.feedback { scroll-margin-top:105px; font-size:1.06rem; line-height:1.6; padding:16px 20px }
+.feedback.good,.feedback.bad { border-width:0 0 0 4px; border-radius:0 6px 6px 0; background:var(--raised) }
+.feedback.good { border-color:var(--good) }
+.feedback.bad { border-color:var(--bad) }
+.feedback .verdict { font:600 1.18rem/1.4 var(--serif) }
+.feedback .explain-label { color:var(--muted); font-size:.94rem; text-transform:none; letter-spacing:0 }
+.readingDesk .navrow { padding-top:16px; border-top:1px solid var(--border) }
+.readingDesk .primary { font:600 1.04rem var(--serif); padding-inline:24px }
+#checkBtn { background:var(--selected); border-color:var(--ochre) }
+.readingDesk aside { position:sticky; top:110px; min-width:0 }
+#completion { color:var(--muted); margin:10px 0 }
+.bar-outer { height:7px; background:var(--border); border-radius:4px; overflow:hidden }
+#qBar { height:100%; background:var(--signal) }
+.dots { position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(38px,1fr));
+  gap:8px; margin:16px -5px; padding:5px; max-height:min(38vh,380px); overflow:auto }
+.dot { position:relative; color:var(--muted); background:var(--panel); font-size:1rem; font-weight:600;
+  height:37px; max-width:56px; cursor:pointer; border:1px solid var(--border); border-radius:6px; padding:0 }
+.dot:hover { border-color:var(--accent) }
+.dot.current { outline-offset:1px }
+.dot:focus-visible { outline:3px solid var(--rust) }
+.dot:is(.wrong,.correct):after { position:absolute; right:1px; top:-2px; font-size:.82rem }
+.dot.correct:after { content:"✓" }
+.dot.wrong:after { content:"×" }
+#nextFlag { width:100%; background:var(--selected); margin-bottom:14px }
+.shortcuts { border-top:1px solid var(--border); padding-top:14px; color:var(--muted) }
+.shortcuts summary { cursor:pointer; color:var(--accent); font-weight:600 }
+.shortcuts dl { display:grid; grid-template-columns:auto 1fr; gap:6px 14px; font-size:.92rem }
+.shortcuts dt { font-weight:700 }
+.shortcuts dd { margin:0 }
+.readingDesk :focus { scroll-margin-top:105px }
+@media(max-width:900px) {
+  .readingDesk { grid-template-columns:minmax(0,1fr); gap:24px }
+  .readingDesk aside { position:static }
+  .dots { max-height:190px }
+  header { gap:10px; padding:10px 4% }
+}
+@media(max-width:600px) {
+  header { flex-wrap:wrap; gap:4px 12px }
+  header .logo,header .sub { display:none }
+  header .titles { flex-basis:100% }
+  header .book { font-size:1rem }
+  .mode-badge { order:1; white-space:normal }
+  .score-chip,#clock { order:2; margin-left:0 }
+  #leave { order:3; margin-left:auto; padding:7px 9px }
+  main:has(#quizArea:not([hidden])) { padding-top:16px }
+  .questionPage { padding:16px }
+  .chips { margin:12px 0; font-size:.87rem }
+  .option { flex-wrap:wrap; padding:10px; gap:6px 10px; font-size:1rem }
+  .choiceText { flex:1 0 calc(100% - 36px) }
+  .answerMark { margin-left:36px; line-height:1.2 }
+  .feedback { padding:12px; font-size:1rem }
+  .readingDesk .navrow { gap:6px }
+  .readingDesk .navrow .btn { padding:10px; font-size:.95rem }
+  #checkBtn { order:-1; flex-basis:100% }
+}
+@media(prefers-reduced-motion:reduce) {
+  .option { transition:none }
+}
+
+@media(max-height:690px) {
+  .readingDesk aside { position:static }
+}
