@@ -7,7 +7,7 @@ import { quizItems, isGradable, quizSummary } from './grading.js';
 import { getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
 const bankList = document.getElementById('bankList');
-const emptyBanks = document.getElementById('emptyBanks');
+
 const notice = document.getElementById('notice');
 const startBtn = document.getElementById('startBtn');
 const slider = document.getElementById('lengthSlider');
@@ -166,10 +166,14 @@ async function selectBank(id, book) {
   refreshDashboard();
   refreshSuggestion();
   const draft = study.draft;
+  $('studyLabel').textContent = draft ? 'Continue studying' : 'Selected book';
+  $('studyInfo').textContent = draft
+    ? (draft.mode === 'test' ? 'Test' : 'Practice') + ' / Question ' + (draft.index + 1) + ' of ' + draft.items.length
+    : available.length + (available.length === 1 ? ' question' : ' questions') + ' available';
   if (draft) {
     const expired = draft.deadline && draft.deadline <= Date.now();
     $('resume').textContent = expired ? 'Grade expired test' :
-      `Resume ${draft.mode} · question ${draft.index + 1} of ${draft.items.length}`;
+      'Resume ' + draft.mode + ' \u2192';
     $('resume').hidden = false;
     $('resume').onclick = () => {
       location.href = 'quiz.html?' + new URLSearchParams({ bank:id, session:draft.session });
@@ -178,6 +182,14 @@ async function selectBank(id, book) {
 }
 
 // ---------- bank list ----------
+
+const expandShelf = $('expandShelf');
+function setShelfExpanded(expanded) {
+  expandShelf.setAttribute('aria-expanded', String(expanded));
+  expandShelf.textContent = expanded ? 'Show fewer' : 'View all (' + library.length + ')';
+  bankList.classList.toggle('expanded', expanded);
+}
+expandShelf.onclick = () => setShelfExpanded(!bankList.classList.contains('expanded'));
 
 async function refreshBanks() {
   const [banks, history] = await Promise.all([listBanks(),listResults()]);
@@ -192,16 +204,36 @@ async function refreshBanks() {
     available = [];
     refreshDashboard();
   }
-  bankList.innerHTML = '';
-  emptyBanks.style.display = banks.length ? 'none' : 'block';
+  bankList.replaceChildren();
+  expandShelf.hidden = banks.length <= 3;
+  setShelfExpanded(banks.indexOf(current) >= 3);
+
   for (const bank of banks) {
     const item = document.createElement('div');
     item.className = 'bank-item' + (bank.id === selectedBankId ? ' selected' : '');
     item.dataset.id = bank.id;
+    const title = (bank.fileName || bank.title || bank.id).replace(/\.pdf$/i,'');
+    item.dataset.motif = /security|cyber/i.test(title) ? 'key' :
+      /network|ccna/i.test(title) ? 'nodes' : 'hills';
     item.innerHTML = `
       <button class="body" type="button">
+        <span class="cover" aria-hidden="true">
+          <span class="coverTitle"></span>
+          <svg viewBox="0 0 100 60" fill="none" stroke="currentColor" stroke-width="1.6">
+            <g class="nodes">
+              <path d="M16 41 50 11 84 41ZM50 11V49"/>
+              <g fill="currentColor"><circle cx="16" cy="41" r="6"/><circle cx="84" cy="41" r="6"/><circle cx="50" cy="11" r="6"/><circle cx="50" cy="49" r="6"/></g>
+            </g>
+            <g class="key">
+              <path stroke-width="4" d="M50 31V56M50 44H60M50 52H58M40 14A10 10 0 0 1 60 14A9 9 0 1 1 50 28A9 9 0 1 1 40 14Z"/>
+              <path d="M21 22H9M25 12 15 6M25 32 15 38M79 22H91M75 12 85 6M75 32 85 38"/>
+            </g>
+            <g class="hills"><circle cx="50" cy="22" r="14"/>
+            <path d="M5 49 33 18 66 51M39 49 71 14 96 49M5 51H96M25 56H75"/></g>
+          </svg>
+        </span>
         <span class="name"></span>
-        <span class="meta">${bank.questions} questions · ${bank.chapters} chapters</span>
+        <span class="meta">${bank.questions} questions / ${bank.chapters} chapters</span>
       </button>
       <div class="actions">
         <button class="export" title="Export backup">Export</button>
@@ -220,7 +252,8 @@ async function refreshBanks() {
       review.textContent = 'Review ' + issues + (issues === 1 ? ' issue' : ' issues');
       item.querySelector('.actions').append(review);
     }
-    item.querySelector('.name').textContent = bank.fileName || bank.title || bank.id;
+    item.querySelector('.name').textContent = title;
+    item.querySelector('.coverTitle').textContent = title.split(/[ _]+/)[0];
     item.addEventListener('click', e => {
       if (e.target.closest('.actions')) return;
 
@@ -228,7 +261,9 @@ async function refreshBanks() {
         b.classList.toggle('selected', b === item);
         b.querySelector('.body').setAttribute('aria-pressed', b === item);
       }
-      selectBank(bank.id, bank.book).catch(err => showError(err.message));
+      selectBank(bank.id, bank.book).then(() => {
+        if (selectedBankId === bank.id) $('current').focus();
+      }).catch(err => showError(err.message));
     });
     item.querySelector('.remove').addEventListener('click', async () => {
       if (!confirm('Remove this bank, its bookmarks and unfinished quiz? Completed results will remain.')) return;
@@ -263,6 +298,9 @@ slider.addEventListener('input', () => {
 
 // ---------- file selection & scraping ----------
 
+for (const button of document.querySelectorAll('.importPdf')) {
+  button.onclick = () => $('browseBtn').click();
+}
 document.getElementById('browseBtn').addEventListener('click', () => fileInput.click());
 dropzone.addEventListener('click', () => fileInput.click());
 dropzone.onkeydown = e => {
@@ -300,6 +338,7 @@ async function handlePdf(file) {
   errorMsg.textContent = '';
   errorMsg.style.display = 'none';
   if (!/\.pdf$/i.test(file.name)) { showError('Please choose a PDF file.'); return; }
+  $('imports').scrollIntoView({block:'center'});
   scanning = new AbortController();
   const options = {ocr:$('ocr').value,signal:scanning.signal};
   $('stopScan').hidden = false;
@@ -326,6 +365,7 @@ async function handlePdf(file) {
     setProgress(1, `Done — ${summary.questions} questions from ${summary.chapters} chapters.`);
     selectedBankId = id;
     await refreshBanks();
+    $('current').focus();
     if (book.source.ocrPages) setProgress(1,`OCR read ${book.source.ocrPages} pages. Check the extracted answers in Manage.`);
     if (selectedBook.editToken) setProgress(1,'This bank already has edits. Your saved version was kept.');
     setTimeout(() => { if (!scanning) progress.style.display = 'none'; }, options.ocr ? 10000 : 2500);
@@ -348,6 +388,7 @@ importInput.addEventListener('change', async () => {
     selectedBankId = await importBankJson(importInput.files[0]);
     errorMsg.style.display = 'none';
     await refreshBanks();
+    $('current').focus();
   } catch (err) {
     showError(`Import failed: ${err.message || err}`);
   }
@@ -379,7 +420,8 @@ startBtn.addEventListener('click', () => {
 });
 
 function refreshDashboard() {
-  $('quizLink').hidden = !selectedBankId;
+  $('current').hidden = $('spread').hidden = !selectedBankId;
+  $('booksLink').href = selectedBankId ? '#library' : '#imports';
   $('history').hidden = $('historyLink').hidden = !selectedBankId && !results.length;
   const name = selectedBook?.source.fileName || selectedBook?.source.title || 'Question bank';
   renderDashboard(available, results, selectedBankId, name.replace(/\.pdf$/i,''),

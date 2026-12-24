@@ -188,6 +188,8 @@ async function dashboard(browser) {
   await p.setViewportSize({width:1280,height:900});
   await p.goto(base);
   await p.waitForSelector('#welcome');
+  assert.equal(await p.locator('#welcome .importPdf').isVisible(),true);
+  assert.equal(await p.locator('#spread').isVisible(),false);
   if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/empty.png'});
   const chapters = ['Network fundamentals','Network access','IP connectivity','IP services','Security fundamentals','Automation and programmability'].map((title,i)=>({
     title,number:i+1,questions:Array.from({length:20},(_,j)=>({
@@ -207,6 +209,10 @@ async function dashboard(browser) {
   }))});
   await p.waitForSelector('#overview');
   assert.equal(await p.locator('.point').count(),12);
+  assert.equal(await p.textContent('#seen'),'120 / 120');
+  assert.equal(await p.textContent('#accuracy'),'72%');
+  assert.equal(await p.locator('#resume').isVisible(),false);
+  assert.equal(await p.locator('#quizLink').isVisible(),true);
   assert.equal(await p.locator('#mastery .chapterRow').count(),6);
   if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/desktop.png',fullPage:true});
   await p.setViewportSize({width:390,height:844});

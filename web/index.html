@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ExamScribe — Practice Test Generator</title>
+<title>ExamScribe - Practice Test Generator</title>
 <link rel="stylesheet" href="paper.css">
 <link rel="stylesheet" href="dashboard.css">
 <link rel="manifest" href="app.webmanifest">
@@ -11,79 +11,68 @@
 <meta name="theme-color" content="#203b26">
 <script type="module" src="js/install.js"></script>
 </head>
-<body>
+<body id="top">
 <header><nav>
-  <a class="brand" href="#top"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9l3 3 3-3h9v22h-9l-3 2-3-2H4zM16 8v21M8 12h5m-5 6h5m6-3 2 2 4-5"/></svg>ExamScribe</a>
-  <a href="#appTools">App tools</a><a href="#library">Banks</a><a href="#settings" id="quizLink">Quiz setup</a><a href="#history" id="historyLink">History</a>
+  <a class="brand" href="#top"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M16 9Q11 5 4 6L1 25Q9 23 16 27Q23 23 31 25L28 6Q21 5 16 9V26M5 21Q10 20 16 24Q22 20 27 21"/></svg>ExamScribe</a>
+  <a href="#top" class="studyNav">Study</a>
+  <a id="booksLink" href="#library">My books</a>
+  <a href="#history" id="historyLink" hidden>History</a>
+  <button class="importPdf" type="button">+ Import PDF</button>
+  <a href="#appTools" aria-label="App tools" title="App tools"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></a>
 </nav></header>
 <main>
-  <div id="welcome" hidden>
-    <h1>Start your first quiz</h1>
-    <p>Import a practice-test book to build your question bank. Your PDF and results stay in this browser.</p>
+  <section class="hero">
+    <div id="welcome" hidden>
+      <span class="eyebrow">Welcome to ExamScribe</span>
+      <h1>Start your first quiz</h1>
+      <p>Import a practice-test PDF to turn its questions into a quiz. Your book and results stay in this browser.</p>
+      <div class="heroActions"><button class="importPdf">Import PDF &rarr;</button><a href="#imports">More import options</a></div>
+    </div>
+    <div id="current" tabindex="-1" hidden aria-live="polite">
+      <span class="eyebrow" id="studyLabel"></span>
+      <h1 id="bankTitle" class="pencil-line"></h1>
+      <p id="studyInfo"></p>
+      <div class="heroActions">
+        <button id="resume" hidden></button>
+        <a id="quizLink" href="#settings">Start a new quiz</a>
+      </div>
+    </div>
+    <img src="art/mango.png" alt="" fetchpriority="high">
+  </section>
+  <div class="spread" hidden id="spread">
+    <section id="library">
+      <div class="heading"><h2>Your bookshelf</h2><button id="expandShelf" aria-controls="bankList" aria-expanded="false" hidden>View all</button></div>
+      <div class="bank-list" id="bankList"></div>
+    </section>
+    <section id="progressSummary">
+      <h2>Study progress</h2>
+      <div class="heading">Questions seen <strong id="seen"></strong></div>
+      <div class="coverage"><div id="seenFill"></div></div>
+      <div class="heading">Answer accuracy <strong id="accuracy"></strong></div>
+      <div class="heading trendHeading">Quiz scores <span id="chartRange"></span></div>
+      <div id="chart"></div>
+    </section>
   </div>
   <div class="workspace">
     <div id="overview" hidden>
-      <h1 id="bankTitle"></h1>
+      <h2>Study details</h2>
       <dl id="metrics"></dl>
       <section id="suggestion" hidden>
         <div><h2 id="nextStudy"></h2><p id="schedule"></p></div>
         <button class="btn" id="prepare">Set up practice</button>
       </section>
-      <div class="heading"><h2>Score trend</h2><span id="chartRange"></span></div>
-      <div id="chart"></div>
       <section class="masterSection">
         <h2>Chapter mastery</h2>
-        <p class="hint">Mastery uses your latest answer to each question. Coverage shows how many you’ve tried.</p>
+        <p class="hint">Mastery uses your latest answer to each question. Coverage shows how many you've tried.</p>
         <div class="chapterRow labels"><span>Chapter</span><span>Coverage</span><span>Mastery</span></div>
         <div id="mastery"></div>
       </section>
     </div>
     <aside>
-      <section id="library">
-        <h2>Question banks</h2>
-      <div class="bank-list" id="bankList"></div>
-      <div class="empty-banks" id="emptyBanks">Choose a PDF or restore a saved bank.</div>
-
-      <label class="scanSetting">PDF recognition
-        <select id="ocr">
-          <option value="">Embedded text only</option>
-          <option value="auto">OCR on sparse pages</option>
-          <option value="all">OCR on every page</option>
-        </select>
-      </label>
-      <p class="hint" id="ocrHint" hidden>English OCR runs on this device and can take several seconds per page. Check answer keys after import.</p>
-      <div class="dropzone" id="dropzone" tabindex="0" role="button">
-        Drop a practice-test PDF here
-      </div>
-      <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
-      <input type="file" id="importInput" accept="application/json,.json" hidden>
-
-      <div class="progress" id="progress">
-        <div class="bar-outer"><div class="bar" id="progressBar"></div></div>
-        <div class="label" role="status" id="progressLabel"></div>
-        <button class="link" id="stopScan">Cancel import</button>
-      </div>
-      <div class="error-msg" role="alert" id="errorMsg"></div>
-
-      <div class="btn-row">
-        <button class="btn" id="browseBtn">Browse for PDF</button>
-          <button class="btn" id="importBtn" title="Restore a bank from a JSON backup">Import bank</button>
-      </div>
-      <details id="backup">
-        <summary style="cursor:pointer">Full backup and restore</summary>
-        <p class="hint">Includes all banks, results, exam profiles, bookmarks and unfinished quizzes. Restoring replaces these in this browser.</p>
-        <div class="btn-row">
-          <button class="btn" id="backupAll">Back up everything</button>
-          <button class="btn" id="restoreAll">Restore full backup…</button>
-          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
-        </div>
-        <div role="status" id="backupStatus"></div>
-      </details>
-      </section>
-      <section id="settings" hidden>
+      <section id="settings" tabindex="-1" hidden>
         <div class="heading"><h2>Quiz setup</h2><button class="btn primary" id="startBtn">Start quiz</button></div>
         <div class="notice" id="notice">Select a question bank first.</div>
-      <button class="btn" hidden id="resume"></button>
+
       <div class="modes">
         <button class="mode selected" id="modePractice" data-mode="practice" aria-pressed="true">Practice</button>
         <button class="mode" id="modeTest" data-mode="test" aria-pressed="false">Test</button>
@@ -157,6 +146,44 @@
         <p class="hint" role="status" id="profileStatus"></p>
       </div>
       </section>
+      <section id="imports">
+      <h2>Import a book</h2>
+      <label class="scanSetting">PDF recognition
+        <select id="ocr">
+          <option value="">Embedded text only</option>
+          <option value="auto">OCR on sparse pages</option>
+          <option value="all">OCR on every page</option>
+        </select>
+      </label>
+      <p class="hint" id="ocrHint" hidden>English OCR runs on this device and can take several seconds per page. Check answer keys after import.</p>
+      <div class="dropzone" id="dropzone" tabindex="0" role="button">
+        Drop a practice-test PDF here
+      </div>
+      <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
+      <input type="file" id="importInput" accept="application/json,.json" hidden>
+
+      <div class="progress" id="progress">
+        <div class="bar-outer"><div class="bar" id="progressBar"></div></div>
+        <div class="label" role="status" id="progressLabel"></div>
+        <button class="link" id="stopScan">Cancel import</button>
+      </div>
+      <div class="error-msg" role="alert" id="errorMsg"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="browseBtn">Browse for PDF</button>
+          <button class="btn" id="importBtn" title="Restore a bank from a JSON backup">Import bank</button>
+      </div>
+      <details id="backup">
+        <summary style="cursor:pointer">Full backup and restore</summary>
+        <p class="hint">Includes all banks, results, exam profiles, bookmarks and unfinished quizzes. Restoring replaces these in this browser.</p>
+        <div class="btn-row">
+          <button class="btn" id="backupAll">Back up everything</button>
+          <button class="btn" id="restoreAll">Restore full backup...</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+        </div>
+        <div role="status" id="backupStatus"></div>
+      </details>
+      </section>
     </aside>
     <section id="history">
       <div class="heading"><h2>Quiz history <span id="historyCount"></span></h2>
@@ -172,8 +199,8 @@
     <h2>App tools</h2>
     <div class="toolColumns">
       <div>
-        <h3 id="offlineStatus" role="status">Preparing offline study…</h3>
-        <p id="installHelp">Use Install in a supported browser’s menu to open ExamScribe in its own window. Back up your banks before clearing browser data.</p>
+        <h3 id="offlineStatus" role="status">Preparing offline study...</h3>
+        <p id="installHelp">Use Install in a supported browser's menu to open ExamScribe in its own window. Back up your banks before clearing browser data.</p>
         <button id="installApp" class="btn" hidden>Install ExamScribe</button>
       </div>
       <div>

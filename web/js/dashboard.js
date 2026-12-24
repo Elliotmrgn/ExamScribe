@@ -113,6 +113,7 @@ function detail(result, questions) {
 export function renderDashboard(items, results, selectedId, bankName, resolveItems, practice) {
   const report = analyze(items,results.filter(r=>r.bankId === selectedId));
   $('bankTitle').textContent = bankName || 'Study progress';
+  $('bankTitle').classList.toggle('long',bankName.length > 24);
   $('overview').hidden = !selectedId;
   $('welcome').hidden = !!selectedId;
   $('settings').hidden = !selectedId;
@@ -127,6 +128,9 @@ export function renderDashboard(items, results, selectedId, bankName, resolveIte
     metric.append(el('dt',label),el('dd',value),el('small',note));
     $('metrics').append(metric);
   }
+  $('seen').textContent = report.seen + ' / ' + report.size;
+  $('seenFill').style.width = percent(report.seen,report.size || 1);
+  $('accuracy').textContent = report.answers ? percent(report.right,report.answers) : 'No answers yet';
   trend(report.history);
   const rows = $('mastery');
   rows.replaceChildren();

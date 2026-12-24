@@ -72,15 +72,15 @@ components:
 
 ## Handoff | 2026-12-24
 
-Phase 1 foundations are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
+Phases 1 and 2 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
 **Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
 ### Delivered
 
-- Shared palette, type stacks, paper grain, selection, focus and annotation styles in `web/paper.css`. Dashboard, manager, quiz and install theme use these foundations. Existing page structure and study logic remain in place.
+- Shared palette, type stacks, paper grain, selection, focus and annotation styles in `web/paper.css`. Dashboard, manager, quiz and install theme use these foundations. Quiz and grading logic remain unchanged.
 - Variable fonts from google/fonts under ofl/lora, ofl/sourcesans3 and ofl/caveat. Each local family includes OFL.txt. The build now hashes TTF files as binary and the Windows launcher serves font/ttf. Regenerate with `python desktop/build.py --assets-only` after web edits.
-- Transparent hero illustration ready for Phase 2. Mango has a broad white blaze, pink nose, white paws and pale buff tabby patches with a ringed tail. Keep this likeness for future poses. Exclude reference photos and identification tags from the repository.
+- The home hero uses a transparent illustration. Mango has a broad white blaze, pink nose, white paws and pale buff tabby patches with a ringed tail. Keep this likeness for future poses. Exclude reference photos and identification tags from the repository.
 
 ![Mango sleeping on vintage books beside a mug and pothos](web/art/mango.png)
 
@@ -88,7 +88,21 @@ Phase 1 foundations are in place on `design/cozy-bookstore`. Main was the starti
 
 - `python desktop/build.py --check` and `git diff --check` passed. Headless Edge loaded all three font faces and decoded the PNG locally. Static page shells showed no horizontal overflow at 504 and 1250 CSS pixels.
 - Node and Playwright were unavailable. Still test populated banks, keyboard focus, 375px screens, offline reload and the rebuilt Windows executable. Existing binaries have not been refreshed. Check the roughly 3 MB PNG cost before adding more poses.
-- Phase 2 should place Mango beside the resume action with empty alt text, make Import PDF prominent even with no bank, and show a bookshelf alongside progress. Keep existing setup options reachable. Review desktop and phone screenshots against the approved layout before Phase 3. Book covers and additional poses are pending.
+### Phase 2 | Home screen and navigation
+
+![Edge desktop preview with synthetic study data](docs/cozy-bookstore.png)
+
+- The header opens the existing PDF picker. More import options leads to OCR, JSON and backup controls. With no saved books, My books also leads to import.
+- The selected bank drives the hero, coverage, answer accuracy and quiz scores. A draft exposes Resume or Grade expired test. Start a new quiz jumps to the existing setup form. Mango is decorative and stays below the actions on phones.
+- The shelf shows three books initially. View all expands in place. The ribbon and pressed state identify selection. Covers use the first title token and simple line art. The full name appears below. Selection moves focus to the study actions.
+- Desktop uses a two-column shelf and progress spread. At 760px and below the layout stacks, with setup before the detailed metrics. Keep title wrapping and the separate mobile navigation row.
+- Files to start with are `web/index.html`, `web/dashboard.css`, `web/js/index.js` and `web/js/dashboard.js`. Refresh `web/assets.js` after edits.
+
+### Phase 2 checks and remaining work
+
+- Reviewed Edge renders at 1280px and in a 390px frame using an isolated temporary profile and synthetic data. Fixed a stranded tools icon and a hard-to-find fourth book. Tested the empty state, picker trigger with a stub, draft visibility, expansion, bank selection, a long filename, missing accuracy, setup navigation, 12 score points and history filtering.
+- Full Playwright regression, actual PDF import, resuming through grading, offline reload and a fresh portable build still need verification. The screenshot uses sample scores. It is outside the packaged web assets.
+- Next checkpoint is visual approval. Phase 3 covers library and import refinements. Improve cover titles for books sharing a first word, add richer artwork and keep the selected book visible when collapsing a large shelf. Other Mango poses remain pending.
 
 ## Color and type
 
@@ -98,7 +112,7 @@ Use Lora for headings and Source Sans 3 for questions, answers and controls. Res
 
 ## Existing layout and behavior to preserve
 
-The dashboard occupies 92% of the viewport up to 1200px. Leave a 5% gap between progress and the setup pane. At 950px, metrics wrap to two columns. At 760px, stack progress, setup and history. At 550px, reduce quiz padding. The navigation wraps at 380px.
+The dashboard occupies 92% of the viewport up to 1200px. Leave a 5% gap between progress and the setup pane. At 950px, metrics wrap to two columns. At 760px, stack progress, setup and history. At 550px, reduce quiz padding. The home navigation uses two rows at 760px and below.
 
 ## Elevation & Depth
 

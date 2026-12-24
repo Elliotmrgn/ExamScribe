@@ -18,7 +18,7 @@ button:disabled { opacity:.5; cursor:default }
 .btn.primary:hover,#resume:hover { background:#12291a }
 .link,summary { color:var(--accent); font-size:.91rem }
 .link:hover { text-decoration:underline }
-header { border-bottom:1px solid var(--border); background:var(--panel) }
+header { border-bottom:1px solid var(--accent) }
 nav,main { width:min(1200px,92%); margin:auto }
 nav { display:flex; align-items:center; gap:26px; height:74px; font-size:.94rem; color:var(--muted) }
 .brand { display:flex; align-items:center; gap:10px; font-weight:700; letter-spacing:-.025em; font-size:1.35rem; color:var(--text); margin-right:auto }
@@ -74,14 +74,9 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 .right strong { color:var(--signal) }
 .wrong strong,.error-msg,.notice,.remove:hover { color:var(--bad) }
 .misses .right { display:none }
-#bankList { max-height:230px;overflow:auto;margin:14px -4px 8px;padding:4px }
-.bank-item { padding:9px 10px; border-radius:7px; border:1px solid transparent; flex-wrap:wrap; cursor:pointer }
-.bank-item.selected { background:var(--selected); border-color:var(--rust) }
-.bank-item:hover { border-color:var(--accent) }
 .body { flex:1 1 100%; text-align:left; min-width:0; overflow-wrap:anywhere }
 .name { font-weight:600; font-size:.94rem }
 .actions { font-size:.84rem;color:var(--muted);gap:16px }
-#emptyBanks { color:var(--muted) }
 .dropzone { padding:12px 10px; cursor:pointer; text-align:center; border:1px dashed #909d99; margin:10px 0; color:var(--muted); border-radius:8px; font-size:.92rem }
 .dropzone.drag,.dropzone:hover { background:var(--raised); color:var(--text) }
 .progress,.error-msg,.notice { display:none }
@@ -90,7 +85,7 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 .bar { background:var(--signal);height:100% }
 .btn-row { flex-wrap:wrap }
 .btn-row .btn { flex:auto }
-#backup,#resume,.modes,.setting,#scope,#timing { margin-top:16px }
+#backup,.modes,.setting,#scope,#timing { margin-top:16px }
 #backup p,.setting { margin-bottom:10px }
 .modes { gap:4px; padding:4px; background:var(--raised); border-radius:9px }
 .mode { flex:1; padding:8px 0; color:var(--muted); border-radius:6px;font-weight:600 }
@@ -110,11 +105,6 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 .switch input:checked + .track { background:var(--accent) }
 .switch input:checked + .track:before { transform:translateX(16px) }
 .switch input:focus-visible + .track { outline:2px solid var(--accent);outline-offset:2px }
-#welcome { margin-bottom:24px }
-#welcome p { color:var(--muted); margin-top:10px; max-width:60ch }
-main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
-#welcome:not([hidden]) + .workspace { display:block }
-#welcome:not([hidden]) + .workspace .dropzone { padding:48px 20px }
 @media(max-width:950px){
   .workspace { column-gap:3%;grid-template-columns:minmax(0,1fr) 315px }
   #metrics { grid-template-columns:repeat(2,1fr) }
@@ -140,9 +130,6 @@ main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
   dd { font-size:1.65rem }
 }
 @media(max-width:380px){ nav { flex-wrap:wrap; height:auto; padding:10px 0 } .brand { width:100% } }
-#bankList:empty { display:none }
-#emptyBanks { margin-top:10px }
-#welcome:not([hidden]) + .workspace #browseBtn { background:var(--accent); color:white }
 #historyCount { font-family:var(--sans) }
 @media(prefers-reduced-motion:no-preference) {
   .track:before { transition:transform .16s ease-out }
@@ -190,4 +177,88 @@ main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
   .toolColumns { grid-template-columns:1fr; gap:8px }
   nav { flex-wrap:wrap; height:auto; padding:12px 0 }
   .brand { width:100% }
+}
+
+/* Bookstore landing page */
+#top nav { color:var(--accent); font:600 1.05rem var(--serif); gap:clamp(16px,3vw,42px) }
+#top .brand { font-size:clamp(1.45rem,2.6vw,2rem); width:auto }
+nav a:hover, .studyNav { color:var(--rust); text-decoration:underline; text-underline-offset:7px }
+#top nav a:last-child { display:flex }
+.importPdf { font:600 1rem var(--sans); padding:8px 15px; border:1.5px solid var(--accent); border-radius:7px }
+nav .importPdf { margin-left:auto }
+nav .importPdf:hover { background:var(--selected) }
+.hero,.spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:4%; align-items:center; padding-bottom:32px; border-bottom:1px solid var(--accent) }
+.hero img { width:100%; display:block }
+.eyebrow { color:var(--rust); font-weight:700; text-transform:uppercase; letter-spacing:.14em }
+.hero h1 { font-size:clamp(2rem,4vw,3.7rem); margin:10px 0 24px; line-height:1.25 }
+#bankTitle.long { font-size:clamp(1.65rem,3vw,2.6rem); text-decoration:none }
+.hero p { font-size:1.15rem; max-width:43ch }
+.heroActions { display:flex; flex-wrap:wrap; align-items:center; gap:18px; margin-top:24px }
+.heroActions a,#library a,#expandShelf { color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:4px }
+.heroActions .importPdf,#resume,#resume[hidden] + a {
+  background:var(--accent); color:white; padding:13px 24px; font:600 1.1rem var(--serif);
+  width:auto; border-radius:7px; text-decoration:none;
+}
+.heroActions .importPdf:hover,#resume[hidden] + a:hover { background:var(--signal) }
+.spread { grid-template-columns:minmax(0,1.3fr) minmax(0,1fr); align-items:start; padding-top:28px; margin-bottom:32px }
+.spread h2 { font-size:clamp(1.55rem,2.6vw,2rem) }
+#progressSummary { padding-left:8%; border-left:1px solid var(--border); font-size:1.06rem }
+#progressSummary .heading { margin:16px 0 8px }
+.coverage { height:12px; background:var(--border); border-radius:9px; overflow:hidden }
+#seenFill { height:100%; background:var(--signal) }
+.trendHeading { color:var(--muted); font-size:.95rem }
+#progressSummary .plot { height:120px }
+#bankList { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:12px -6px 0; padding:8px 6px 14px;  }
+.bank-item { flex-direction:column; align-items:stretch; cursor:pointer; min-width:0 }
+.bank-item .body { flex:none; width:100% }
+.cover {
+  position:relative; display:flex; flex-direction:column; justify-content:space-between; align-items:center;
+  padding:14% 10% 16% 14%; aspect-ratio:3/4; color:#fff1c9; border-radius:6px 3px 3px 6px;
+  background:linear-gradient(90deg,#0004,transparent 4%,#fff2 6%,#0003 8%,transparent 10%), var(--paper), var(--cloth,#254c39);
+  box-shadow:inset 0 -4px #0003,0 3px 5px #43290830;
+}
+.bank-item:nth-child(3n+2) { --cloth:#983f24 }
+.bank-item:nth-child(3n) { --cloth:#344e69 }
+.cover:before { content:""; position:absolute; inset:5% 6% 7% 11%; border:3px double #ebd196b0 }
+.selected .cover:after { content:""; position:absolute; left:14%; bottom:-10px; width:12%; height:17%; background:#b44221; clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%) }
+.coverTitle { font:600 clamp(1rem,2vw,1.6rem)/1.2 var(--serif); text-align:center; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden }
+.cover svg { width:90%; margin-top:auto }
+.bank-item .name { margin-top:17px; line-height:1.25 }
+.bank-item .actions { gap:6px 12px; font-size:.9rem }
+#library .reviewLink { color:var(--warn) }
+#settings:not([hidden]) { border:0; border-bottom:1px solid var(--border) }
+
+main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; margin:28px auto }
+@media(prefers-reduced-motion:no-preference) {
+  .cover { transition:transform .18s ease }
+  .body:is(:hover,:focus-visible) .cover { transform:translateY(-4px) }
+}
+@media(max-width:900px) {
+  #top nav { gap:14px; font-size:.96rem }
+
+}
+@media(max-width:760px) {
+  #top nav { height:auto; flex-wrap:wrap; gap:14px 22px }
+  #top nav { display:grid; grid-template-columns:auto auto 1fr auto; gap:12px }
+  #top .brand { grid-column:1/3 }
+  nav .importPdf { grid-column:3/-1; grid-row:1 }
+  #top nav a:last-child { grid-column:4 }
+  nav .importPdf { padding:7px 10px; font-size:.93rem }
+  #top nav a:last-child { margin-left:auto }
+  .hero,.spread { grid-template-columns:100%; gap:24px; padding-bottom:24px }
+  .hero img { width:min(90%,380px); margin:auto }
+  .heroActions { margin-top:16px }
+  #progressSummary { padding:20px 0 0; border:0; border-top:1px solid var(--border) }
+  #bankList { grid-template-columns:repeat(auto-fit,minmax(min(136px,100%),1fr)) }
+  .coverTitle { font-size:1.2rem }
+  .workspace aside { order:-1; margin:0 0 24px }
+}
+
+#bankList:not(.expanded) .bank-item:nth-child(n+4),.cover g { display:none }
+[data-motif=nodes] .nodes,[data-motif=nodes] .nodes g,
+[data-motif=key] .key,[data-motif=hills] .hills { display:block }
+#bankTitle:not(.long) {
+  text-decoration:none;
+  background:linear-gradient(179deg,transparent 32%,var(--ochre) 35% 58%,transparent 62%) left bottom / 72% .2em no-repeat;
+  padding-bottom:.12em;
 }
