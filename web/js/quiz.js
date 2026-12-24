@@ -1,3 +1,4 @@
+import { chapterTable, answerReview } from './review.js';
 import { addExplanation } from './tutor.js';
 import { focusNames, focusPool, studyPlan, weightedPool } from './adaptive.js';
 import { bankItems } from './questions.js';
@@ -367,21 +368,6 @@ function chapterBreakdown() {
   return [...map.entries()].map(([key, v]) => ({ key, ...v }));
 }
 
-function missItems() {
-  return items
-    .map((it, i) => ({ it, i }))
-    .filter(({ it, i }) => isGradable(it) && !(revealed[i] && isCorrect(it, answers[i])))
-    .map(({ it, i }) => ({
-      chapter: it.chTitle,
-      number: it.q.number,
-      text: it.q.text,
-      note: sourceNote(i),
-      yours: displayKeys(i, answers[i]) || '(no answer)',
-      correct: displayKeys(i, correctKeys(it)),
-      explanation: it.q.explanation,
-    }));
-}
-
 async function finishTest(timedOut = false) {
   if (finished) return;
   const flagged = flags.filter(Boolean).length;
@@ -423,9 +409,15 @@ async function showResults(timedOut = false) {
   const pctEl = $('resPct');
   pctEl.textContent = `${pct}%`;
   const passed = correctCount * 100 >= gradeableCount * target;
-  pctEl.className = `pct ${passed ? 'pass' : 'fail'}`;
+  const perfect = correctCount === gradeableCount;
+  const celebrate = perfect || (mode === 'test' && passed);
+  scoreChip.style.display = 'none';
+  $('resultsTitle').textContent = perfect ? 'Perfect score!' : mode === 'test' ? 'Test complete' : 'Practice complete';
+  $('resultMango').src = celebrate ? 'art/celebrate.png' : 'art/reading.png';
+  $('resultsTitle').focus({preventScroll:true});
   if (mode === 'test') {
     const required = Math.ceil(gradeableCount * target / 100);
+    $('targetResult').className = passed ? 'passed' : 'below';
     $('targetResult').textContent = (passed ? 'Passed' : 'Below target') + ' · Pass mark ' + target + '% (' + required + ' correct required)';
   }
   if (focus) $('retakeBtn').hidden = true;
@@ -433,40 +425,20 @@ async function showResults(timedOut = false) {
 
   if (timedOut) $('resFrac').textContent += ' · Time expired';
   const rows = chapterBreakdown();
-  const tbody = $('resTable').querySelector('tbody');
-  tbody.innerHTML = '';
-  for (const r of rows) {
-    const tr = document.createElement('tr');
-    const p = r.total ? Math.round((r.correct / r.total) * 100) : 0;
-    tr.innerHTML = `<td>${escapeHtml(r.title)}</td><td>${r.correct} / ${r.total}</td>
-      <td class="bar-cell"><div class="mini-bar"><div style="width:${p}%"></div></div></td>`;
-    tbody.appendChild(tr);
-  }
-
-  const misses = missItems();
-  const missEl = $('missList');
-  if (!misses.length) {
-    missEl.innerHTML = '<p style="color:var(--good);font-weight:600">Perfect run!</p>';
-  } else {
-    missEl.innerHTML = `<h3 style="margin:18px 0 10px;font-size:15px">Missed questions (${misses.length})</h3>`;
-    for (const m of misses) {
-      const div = document.createElement('div');
-      div.className = 'miss-item';
-      div.innerHTML = `
-        <div class="qline">#${escapeHtml(m.number)} · ${escapeHtml(m.chapter)} — ${escapeHtml(m.text.slice(0, 140))}${m.text.length > 140 ? '…' : ''}</div>
-        <div class="answers">Your answer: <b class="no">${escapeHtml(m.yours)}</b> · Correct: <b class="yes">${escapeHtml(m.correct)}</b></div>
-        ${m.note}
-        ${m.explanation ? `<details><summary>Explanation</summary><div class="expl">${escapeHtml(m.explanation)}</div></details>` : ''}`;
-      missEl.appendChild(div);
-    }
-  }
+  const table = chapterTable(rows);
+  table.id = 'resTable';
+  $('chapterScores').replaceChildren(table);
+  const attempts = buildAttempts(items, answers, revealed);
+  const questions = new Map(items.map(it=>[it.q.id,it]));
+  const orderById = new Map(items.map((it,i)=>[it.q.id,orders[i]]));
+  $('missList').replaceChildren(answerReview({attempts,perChapter:rows},questions,orderById));
 
   const status = $('saveStatus');
   status.textContent = 'Saving…';
   try {
     const resultId = await persist({
       timedOut, focus, ...(mode === 'test' ? {target,passed} : {}),
-      attempts: buildAttempts(items, answers, revealed),
+      attempts,
       bankId,
       bankName: book.source.fileName || book.source.title || '',
       mode, date: Date.now(),
@@ -474,7 +446,7 @@ async function showResults(timedOut = false) {
       perChapter: rows,
     });
     status.textContent = 'Results saved';
-    $('retry').hidden = !misses.length;
+    $('retry').hidden = perfect;
     $('retry').onclick = () => {
       location.href = 'quiz.html?' + new URLSearchParams({bank:bankId, retry:resultId});
     };

@@ -72,7 +72,7 @@ components:
 
 ## Handoff | 2026-12-24
 
-Phases 1 through 5 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
+Phases 1 through 6 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
 **Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
@@ -135,7 +135,15 @@ Edge smoke checks at 1150 and 510 pixels covered five synthetic books, reversed 
 - The progress bar counts checked Practice questions or Test questions with a selection. The heading shows position separately. The question grid moves below the prompt at 900px. It stays visible while scrolling on taller desktop screens.
 - Native answer and navigator buttons support keyboard focus. Letter shortcuts follow displayed answer order. Shift+F flags even when F is a choice. Shift+B bookmarks, arrows navigate, Z opens the exhibit and Enter activates a focused control or checks/advances. The test confirmation dialog defaults to Keep working.
 - Edge smoke tests used synthetic CCNA questions at 1100px and a 390px frame. Checked feedback, score concealment, changing Test answers, flags, bookmarks, navigation, multiple answers, canceling and accepting an incomplete test and saving the grade. Full Playwright, physical devices, Ollama, timed expiry and the Windows rebuild remain unverified in this phase.
-- Main files are web/quiz.html, web/quiz.css and web/js/quiz.js. The shared quiz base and results styles still live in quiz.html. Phase 6 covers results, history and review. Preserve source answer mappings when answers are shuffled.
+- Main files are web/quiz.html, web/quiz.css and web/js/quiz.js. The shared quiz base remains in quiz.html. Results styling is in review.css.
+
+### Phase 6 | Results, history and review
+
+- After submission, show the score, correct count, pass mark when applicable, save status and chapter scores. Use the waving Mango in web/art/celebrate.png on a perfect run or a passed test. Otherwise show the reading pose. Practice has no pass mark. Keep Retry misses hidden until a non-perfect result saves.
+- web/js/review.js and web/review.css are shared by the quiz and dashboard. The immediate review starts with misses when available. The history view starts with all questions. Both distinguish skipped, unchecked and incorrect answers, include full prompts and explanations, and show exhibits when present.
+- While the session is available, translate original choice keys to the displayed letters and include a mapping for book explanations. History uses original keys and the recorded question revision. Older summaries do not gain invented attempts. A missing question keeps its saved answer keys.
+- Edge checks with temporary profiles covered 80% and perfect scores, chapter percentages, missed and skipped items, switching review filters, shuffled labels in both views, a four-question retry, missing questions, revisions, legacy summaries and the 390px layout. Added Playwright assertions to tests/browser.cjs. The full suite has not run here.
+- Phase 7 is responsive and accessibility polish, broader regression testing, offline verification and the portable Windows rebuild. Recheck large banks and long explanations. The local checkout still reports main because Git metadata is read-only. Continue from the published design branch.
 
 ## Color and type
 

@@ -50,6 +50,12 @@ async function history(browser) {
   await p.click('#nextBtn');
   await p.click('#nextBtn');
   await p.getByText('Results saved').waitFor();
+  assert.equal(await p.textContent('#resPct'),'50%');
+  assert.equal(await p.locator('#missList article:visible').count(),1);
+  assert.match(await p.textContent('#missList .wrong strong'),/Skipped/);
+  await p.click('#missList .reviewTools button');
+  assert.equal(await p.locator('#missList article:visible').count(),2);
+  assert.equal(await p.locator('#resTable tbody tr').count(),1);
   await p.goto(base);
   await p.click('#bankList .bank-item');
   assert.match(await p.textContent('#bankList .meta'), /^2 questions/);
@@ -243,6 +249,7 @@ async function dashboard(browser) {
   assert.equal(await p.locator('.result').count(),6);
   await p.locator('.result summary').first().click();
   await p.getByText('Show misses only').click();
+  assert.match(await p.textContent('.result[open] .answerKey'),/A. Yes/);
   assert.equal(await p.locator('article:visible').count(),1);
   await p.locator('#mastery button').first().click();
   assert.equal(await p.locator('#chapters :checked').count(),1);

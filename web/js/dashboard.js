@@ -1,5 +1,5 @@
 import { focusNames } from './adaptive.js';
-import { atRevision } from './questions.js';
+import { chapterTable, answerReview } from './review.js';
 import { analyze, percent } from './analytics.js';
 
 function el(tag, text, cls) {
@@ -63,53 +63,6 @@ function trend(history) {
   chart.append(plot,axis,readout);
 }
 
-function detail(result, questions) {
-  const body = el('div',null,'review');
-  if (result.mode === 'test' && result.target) {
-    body.append(el('p',(result.passed ? 'Passed' : 'Below target') + ' · Pass mark ' + result.target + '%'));
-  }
-  if (Array.isArray(result.perChapter)) {
-    for (const row of result.perChapter) {
-      body.append(el('p',row.title + ' · ' + row.correct + ' / ' + row.total));
-    }
-  }
-  if (!result.attempts?.length) {
-    body.append(el('p','This older result has no saved answers.'));
-    return body;
-  }
-  const missed = el('button','Show misses only','link');
-  missed.setAttribute('aria-pressed','false');
-  missed.onclick = () => {
-    const on = body.classList.toggle('misses');
-    missed.textContent = on ? 'Show all questions' : 'Show misses only';
-    missed.setAttribute('aria-pressed',on);
-  };
-  if (result.correct < result.total) body.append(missed);
-  result.attempts.forEach((a,i) => {
-    const item = questions.get(a.questionId);
-    const q = item && (!a.revision || item.source.revisions?.[a.revision-1])
-      ? atRevision(item.source,a.revision) : null;
-    const entry = el('article',null,a.correct ? 'right' : 'wrong');
-    const state = a.status === 'skipped' ? 'Skipped' : a.status === 'unchecked' ? 'Unchecked' : a.correct ? 'Correct' : 'Incorrect';
-    entry.append(el('strong',(i+1) + '. ' + state),el('p',q?.text ?? 'Question ' + a.questionId + ' is unavailable.'));
-    const describe = keys => keys.map(k => {
-      const choice = q?.choices.find(c=>c.key === k);
-      return choice ? k + '. ' + choice.text : k;
-    }).join(' · ') || 'None';
-    entry.append(el('p','Selected — ' + describe(a.selected)),el('p','Correct — ' + describe(a.expected)));
-    if (q?.image) {
-      const img = el('img');
-      img.src = q.image;
-      img.alt = 'Exhibit';
-      img.loading = 'lazy';
-      entry.append(img);
-    }
-    if (q?.explanation) entry.append(el('p',q.explanation,'muted'));
-    body.append(entry);
-  });
-  return body;
-}
-
 export function renderDashboard(items, results, selectedId, bankName, resolveItems, practice) {
   const report = analyze(items,results.filter(r=>r.bankId === selectedId));
   $('bankTitle').textContent = bankName || 'Study progress';
@@ -166,6 +119,9 @@ export function renderDashboard(items, results, selectedId, bankName, resolveIte
         const row = el('details',null,'result');
         const summary = el('summary');
         const name = el('span',mode(r) + (r.timedOut ? ' · Time expired' : ''));
+        if (r.mode === 'test' && typeof r.passed === 'boolean') {
+          name.append(el('span',r.passed ? 'Passed' : 'Below target',r.passed ? 'passed' : 'below'));
+        }
         name.append(el('small',new Date(r.date).toLocaleString()));
         if (all) name.append(el('small',r.bankName || 'Question bank'));
         summary.append(name,el('span',r.correct + ' / ' + r.total,'muted'),el('strong',score(r)));
@@ -179,7 +135,9 @@ export function renderDashboard(items, results, selectedId, bankName, resolveIte
             retry.onclick = () => { location.href = 'quiz.html?' + new URLSearchParams({bank:r.bankId,retry:r.id}); };
             row.append(retry);
           }
-          row.append(detail(r,questions));
+          if (r.mode === 'test' && r.target) row.append(el('p','Pass mark ' + r.target + '%','reviewNote'));
+          if (Array.isArray(r.perChapter) && r.perChapter.length) row.append(chapterTable(r.perChapter));
+          row.append(answerReview(r,questions));
         };
         list.append(row);
       }

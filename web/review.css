@@ -1,0 +1,68 @@
+/* The same paper, answer labels and chapter scales in results and history. */
+#resultsArea,.result { overflow-wrap:anywhere }
+.resultHero,.resultActions,.reviewTools { display:flex; align-items:center; gap:16px; flex-wrap:wrap }
+.resultHero { display:grid; grid-template-columns:minmax(0,1fr) 32%; padding:12px 0 22px }
+#resultMango { width:100%; max-height:210px; object-fit:contain }
+#resultsTitle,.review h3,.breakdown caption { font:600 1.45rem/1.3 var(--serif); color:var(--accent); margin:0 }
+#resultsTitle { outline:none }
+#resPct { font:600 clamp(3.3rem,8vw,5.4rem)/1.16 var(--serif); color:var(--accent); letter-spacing:-.045em }
+#resFrac { font-size:1.15rem; margin:6px 0 }
+#saveStatus,.reviewNote,.reviewChapter { color:var(--muted); font-size:.94rem }
+#saveStatus { margin-top:8px }
+.passed,.answerKey { color:var(--good) }
+.below { color:var(--bad) }
+#targetResult { font-weight:600 }
+.resultActions { padding:16px 0; gap:10px; border-block:1px solid var(--accent) }
+.resultActions .btn,.result > .btn { border-radius:6px; font-size:1rem; text-decoration:none }
+.resultActions a:last-child { margin-left:auto; text-underline-offset:4px; font-weight:600 }
+.breakdown { width:100%; border-collapse:collapse; color:var(--text); font-size:1rem }
+.breakdown caption { text-align:left; margin:28px 0 12px }
+.breakdown th,.breakdown td { text-align:left; border-bottom:1px solid var(--border); padding:10px 0 }
+.breakdown thead th { font-size:.95rem; color:var(--muted) }
+.breakdown tbody th { font-weight:400; padding-right:12px }
+.breakdown :is(th,td):nth-child(2) { white-space:nowrap; padding-right:14px }
+.breakdown :is(th,td):last-child { text-align:right; width:35%; white-space:nowrap }
+.mini-bar { display:inline-block; vertical-align:middle; margin-right:12px; height:8px;
+  width:calc(100% - 66px); border-radius:6px; background:var(--border); overflow:hidden }
+.mini-bar span { display:block; height:100%; background:var(--signal) }
+#missList { scroll-margin-top:110px }
+.review { margin:28px 0 12px; line-height:1.52 }
+.reviewTools { justify-content:space-between; margin-bottom:12px }
+.reviewTools button { font:600 1rem var(--sans); text-decoration:underline; text-underline-offset:4px;
+  background:none; border:none; padding:0; cursor:pointer; color:var(--accent) }
+.review article { padding:20px 0; border-top:1px solid var(--border) }
+.review .right strong { color:var(--good) }
+.review .wrong strong { color:var(--bad) }
+.reviewChapter { margin-left:12px }
+.review p { margin:8px 0; white-space:pre-wrap }
+.reviewPrompt { font-size:1.13rem }
+.review dl { display:grid; grid-template-columns:auto 1fr; gap:6px 18px; margin:12px 0 }
+.review dt { color:var(--muted); font-weight:600; font-size:.97rem }
+.review dd { margin:0; font-size:1rem; white-space:pre-wrap }
+.review img { max-width:100%; max-height:60vh; object-fit:contain }
+.reviewExplanation { background:var(--raised); border-left:3px solid var(--ochre); padding:12px 16px; margin-top:14px }
+.reviewExplanation p { margin:4px 0 0 }
+.review.misses .right { display:none }
+.result summary { gap:10px; grid-template-columns:minmax(0,1fr) auto 54px 16px }
+.result summary > span:first-child { color:var(--accent); font-weight:600 }
+.result summary small { margin-top:3px }
+.result summary strong { font:600 1.12rem var(--serif) }
+.result summary :is(.passed,.below) { display:inline-block; font-size:.9rem; margin-left:10px }
+.result[open] { background:var(--panel); padding:18px; border-block:1px solid var(--border) }
+.result .breakdown caption,.result .review h3 { font-size:1.2rem }
+@media(max-width:600px) {
+  .resultHero { gap:6px; grid-template-columns:minmax(0,1fr) 29% }
+  #resultsTitle { font-size:1.27rem }
+  #resFrac { font-size:1rem }
+  .resultActions { gap:8px }
+  .resultActions .btn { font-size:.94rem; padding:10px }
+  .resultActions a:last-child { margin:6px 0 0 }
+  .mini-bar { display:none }
+  .breakdown :is(th,td):last-child { width:1% }
+  .result[open] { padding:14px 10px }
+  .result summary { gap:6px; grid-template-columns:minmax(0,1fr) auto 46px 12px }
+  .result summary :is(.passed,.below) { display:block; margin:0 }
+  .reviewChapter { display:block; margin:2px 0 }
+  .review dl { display:block }
+  .review dd { margin:0 0 8px }
+}

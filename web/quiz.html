@@ -106,27 +106,6 @@
   .btn.primary:disabled { filter: none; }
   .navrow .spacer { flex: 1; }
 
-  /* results */
-  .score-big { text-align: center; padding: 26px 0 10px; }
-  .score-big .pct { font-size: 52px; font-weight: 800; }
-  .score-big .frac { color: var(--muted); font-size: 15px; margin-top: 4px; }
-  .score-big .pct.pass { color: var(--good); }
-  .score-big .pct.fail { color: var(--bad); }
-  table.breakdown { width: 100%; border-collapse: collapse; margin: 18px 0; font-size: 13.5px; }
-  table.breakdown th, table.breakdown td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
-  table.breakdown th { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  table.breakdown td.bar-cell { width: 40%; }
-  .mini-bar { height: 8px; border-radius: 999px; background: var(--panel-2); overflow: hidden; }
-  .mini-bar > div { height: 100%; background: var(--accent); }
-  .miss-item { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--panel-2); font-size: 13.5px; }
-  .miss-item .qline { font-weight: 600; margin-bottom: 6px; }
-  .miss-item .answers { color: var(--muted); margin-bottom: 6px; }
-  .miss-item .answers b.no { color: var(--bad); }
-  .miss-item .answers b.yes { color: var(--good); }
-  .miss-item details { margin-top: 4px; }
-  .miss-item summary { cursor: pointer; color: var(--accent); font-size: 12.5px; }
-  .miss-item .expl { margin-top: 8px; color: var(--text); line-height: 1.5; }
-
   #confirmModal::backdrop { background:#14291e88 }
   .modal {
     background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
@@ -168,6 +147,7 @@
 <link rel="icon" href="icons/book-192.png">
 <meta name="theme-color" content="#203b26">
 <script type="module" src="js/install.js"></script>
+<link rel="stylesheet" href="review.css">
 </head>
 <body>
 
@@ -236,27 +216,26 @@
       <button class="btn" id="closeImage">Close</button></div>
     <div id="viewport"><img id="largeImage" alt="Enlarged exhibit"></div>
   </dialog>
-  <div id="resultsArea" style="display:none">
-    <div class="card">
-      <div class="score-big">
-        <div class="pct" id="resPct"></div>
-        <div class="frac" id="resFrac"></div>
+  <section id="resultsArea" style="display:none" aria-labelledby="resultsTitle">
+    <div class="resultHero">
+      <div>
+        <h1 id="resultsTitle" tabindex="-1"></h1>
+        <div id="resPct"></div>
+        <div id="resFrac"></div>
         <div id="targetResult"></div>
         <div role="status" id="saveStatus"></div>
       </div>
-      <table class="breakdown" id="resTable">
-        <thead><tr><th>Chapter</th><th>Score</th><th></th></tr></thead>
-        <tbody></tbody>
-      </table>
-      <div id="missList"></div>
-      <div class="navrow">
-        <a class="btn" href="index.html">← Home</a>
-        <div class="spacer"></div>
-        <button class="btn" id="retry" hidden>Retry misses</button>
-        <button class="btn" id="retakeBtn">Retake</button>
-      </div>
+      <img alt="" id="resultMango">
     </div>
-  </div>
+    <div class="resultActions">
+      <a class="btn" href="index.html">Home</a>
+      <button class="btn primary" id="retry" hidden>Retry misses</button>
+      <button class="btn" id="retakeBtn">Retake</button>
+      <a href="#missList">Review answers &darr;</a>
+    </div>
+    <div id="chapterScores"></div>
+    <div id="missList"></div>
+  </section>
 </main>
 
 <dialog id="confirmModal" class="modal" aria-labelledby="confirmMsg">
