@@ -34,6 +34,11 @@ export function showWeights(on) {
 }
 
 export function previewWeights(items,count,weighted) {
+  const available = new Map();
+  for (const item of items) {
+    const key = String(item.chKey);
+    available.set(key,(available.get(key) ?? 0) + 1);
+  }
   const planned = new Map();
   if (weighted) {
     for (const it of weightedPool(items,count,new Map(testChapters()))) {
@@ -43,7 +48,7 @@ export function previewWeights(items,count,weighted) {
   }
   for (const box of boxes()) {
     const label = box.parentElement.querySelector('small');
-    const total = label.dataset.total;
+    const total = box.checked ? available.get(box.value) ?? 0 : label.dataset.total;
     label.textContent = weighted ? (planned.get(box.value) ?? 0) + ' / ' + total : total;
   }
 }

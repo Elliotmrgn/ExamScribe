@@ -28,8 +28,6 @@ main { padding:36px 0 64px }
 #overview,#history { grid-column:1; min-width:0 }
 aside { grid-column:2; grid-row:1 / span 2; border:1px solid var(--border); border-radius:12px; background:var(--panel); min-width:0 }
 aside section { padding:22px }
-#startBtn { width:auto; padding:9px 18px; font-size:.95rem }
-#settings { border-top:1px solid var(--border) }
 .brand,h1,h2 { font-family:var(--serif); font-weight:600; color:var(--accent) }
 .brand { font-size:1.62rem; font-weight:bold }
 h1 { font-size:2.15rem; line-height:1.22; letter-spacing:-.023em; overflow-wrap:anywhere; text-wrap:balance }
@@ -85,18 +83,12 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 .bar { background:var(--signal);height:100% }
 .btn-row { flex-wrap:wrap }
 .btn-row .btn { flex:auto }
-#backup,.modes,.setting,#scope,#timing { margin-top:16px }
+#backup,.setting,#timing { margin-top:16px }
 #backup p,.setting { margin-bottom:10px }
-.modes { gap:4px; padding:4px; background:var(--raised); border-radius:9px }
-.mode { flex:1; padding:8px 0; color:var(--muted); border-radius:6px;font-weight:600 }
-.mode.selected { background:var(--panel);color:var(--accent); box-shadow:0 1px 3px #27312c26 }
-#chapters { max-height:168px;overflow:auto;margin:8px 0 }
 #chapters label { display:flex;gap:8px;align-items:baseline;padding:4px 0;font-size:.9rem }
 #chapters small { margin-left:auto }
 #scope input { margin:0 4px 0 0 }
 #scope,#timing,.setting,.toggle-row { font-size:.94rem }
-.range-row input { flex:1; min-width:0 }
-.count-badge { color:var(--accent); font-weight:700 }
 .toggle-row { padding:11px 0; border-top:1px solid var(--border); flex-wrap:nowrap }
 .switch { flex:none; position:relative; width:38px; height:22px }
 .switch input { position:absolute; inset:0; opacity:0; margin:0; z-index:1; width:100%;height:100% }
@@ -156,7 +148,6 @@ dd { font-size:2rem; letter-spacing:-.025em; font-weight:600; margin:3px 0 }
 #chapters .weight { width:62px; padding:4px; margin:0; flex:none }
 #chapters .chapterLine { display:flex; align-items:center; gap:8px; padding:3px 0 }
 #chapters .chapterLine label { flex:1; min-width:0; overflow-wrap:anywhere }
-#saveOptions { border-top:1px solid var(--border); padding-top:14px }
 #saveOptions .btn-row { margin-top:12px }
 #profileStatus { overflow-wrap:anywhere }
 #modeHint { line-height:1.5 }
@@ -224,7 +215,6 @@ nav .importPdf:hover { background:var(--selected) }
 .bank-item .name { margin-top:17px; line-height:1.25 }
 .bank-item .actions { gap:6px 12px; font-size:.9rem }
 #library .reviewLink { color:var(--warn) }
-#settings:not([hidden]) { border:0; border-bottom:1px solid var(--border) }
 
 main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; margin:28px auto }
 @media(prefers-reduced-motion:no-preference) {
@@ -294,4 +284,67 @@ main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; ma
   #coverEditor { padding:18px }
   .coverLayout { grid-template-columns:1fr; gap:14px; margin:14px 0 }
   .previewWrap { width:124px; margin:auto }
+}
+
+/* Quiz setup: facing pages on wide screens, one reading order on phones. */
+#settings {
+  margin-bottom:36px; padding:clamp(16px,3vw,36px); background:var(--panel) var(--paper);
+  border:1px solid var(--border); border-radius:10px; box-shadow:0 3px 0 var(--raised);
+  font-size:1rem; scroll-margin-top:12px;
+}
+#settings:focus:not(:focus-visible) { outline:none }
+.setupHeader,.setupFooter { display:flex; align-items:center; justify-content:space-between; gap:16px }
+.setupHeader { padding-bottom:18px; border-bottom:1px solid var(--border) }
+.setupHeader a { flex:none; color:var(--accent); text-decoration:underline; font-weight:600 }
+#setupTitle { font-size:clamp(1.6rem,3vw,2rem) }
+#setupBook { color:var(--rust); font-weight:600; overflow-wrap:anywhere; margin-top:4px }
+.setupPages { display:grid; grid-template-columns:1fr 1fr; padding:24px 0 }
+.setupPages > div { min-width:0 }
+.setupPages > div:first-child { padding-right:7% }
+#scope { border-left:1px solid var(--border); padding-left:7% }
+#settings h3 { font:600 1.25rem var(--serif); margin:0; color:var(--accent) }
+.modes { margin-top:12px; align-items:stretch }
+.mode { flex:1; padding:12px 8px; border:1px solid #b6b4a5; border-radius:7px; font:600 1.12rem var(--serif); color:var(--accent) }
+.mode small { display:block; font:400 .92rem var(--sans); margin-top:5px }
+.mode.selected { background:#e5edd9; border-color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent) }
+.mode.selected:before { content:"\2713"; margin-right:6px }
+.mode:hover { border-color:var(--accent) }
+#lengthBadge { font:600 1.3rem var(--serif); color:var(--accent) }
+#maxLabel { color:var(--muted) }
+#lengthSlider { width:100%; margin:6px 0 12px }
+#lengthPresets { display:flex; gap:8px }
+#lengthPresets button { flex:1; padding:6px; border-radius:6px; border:1px solid var(--border); font-weight:600 }
+#lengthPresets button[aria-pressed=true] { background:var(--accent); color:white }
+#lengthPresets button:enabled:hover { border-color:var(--accent) }
+#scope .heading { margin-bottom:14px }
+#scope > label { font-weight:600 }
+#chapters { max-height:254px; overflow:auto; margin:10px 0 12px; padding:0 5px }
+#chapters .chapterLine { border-top:1px solid var(--border); min-height:40px }
+#chapters label { font-size:1rem; cursor:pointer }
+#chapters small { padding-left:6px }
+#weightOptions { margin-bottom:12px }
+#settings details { margin-top:18px; border-top:1px solid var(--border) }
+#settings summary { padding:12px 0; font-weight:600 }
+#settings summary:hover { text-decoration:underline }
+#practiceOptions,#timing,#scope,.setting { font-size:1rem }
+#settings .hint { font-size:.94rem }
+#timing .testFields { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.setupFooter { border-top:1px solid var(--accent); padding-top:18px; color:var(--accent) }
+#startBtn { width:auto; flex:none; padding:13px 28px; font:600 1.12rem var(--serif) }
+@media(max-width:760px) {
+  .setupPages { grid-template-columns:100%; gap:12px; padding:18px 0 }
+  .setupPages > div:first-child { padding:0 }
+  #scope { border:0; padding:0 }
+  .setupFooter { flex-direction:column; align-items:stretch }
+  .setupHeader { align-items:baseline; flex-wrap:wrap; gap:6px }
+  #chapters { max-height:184px }
+  .mode { padding:10px 5px; font-size:1rem }
+}
+
+@media(max-width:760px) and (min-height:600px) {
+  .setupFooter {
+    position:sticky; bottom:0; z-index:2; padding:10px 0; gap:8px;
+    background:var(--panel);
+  }
+  #settings :is(input,select,summary,button) { scroll-margin-bottom:140px }
 }

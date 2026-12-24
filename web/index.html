@@ -58,6 +58,108 @@
       <div id="chart"></div>
     </section>
   </div>
+  <section id="settings" hidden tabindex="-1" aria-labelledby="setupTitle">
+    <div class="setupHeader">
+      <div>
+        <h2 id="setupTitle">Quiz setup</h2>
+        <p id="setupBook"></p>
+      </div>
+      <a href="#library">Change book</a>
+    </div>
+    <div class="setupPages">
+      <div>
+        <h3>Study mode</h3>
+        <div class="modes" role="group" aria-label="Study mode">
+          <button class="mode selected" id="modePractice" data-mode="practice" aria-pressed="true">Practice<small>Feedback after each answer</small></button>
+          <button class="mode" id="modeTest" data-mode="test" aria-pressed="false">Test<small>Grade at the end</small></button>
+        </div>
+        <div id="practiceOptions">
+          <label>Question selection
+            <select id="focus">
+              <option value="">Regular practice</option>
+              <option value="smart">Smart practice</option>
+              <option value="due">Due for review</option>
+              <option value="weak">Weak chapters</option>
+              <option value="unseen">Unseen questions</option>
+            </select>
+          </label>
+          <p id="modeHint" class="hint">Get feedback after each answer.</p>
+        </div>
+        <div class="study-box" id="timing" hidden>
+          <label>Exam profile<select id="profiles"><option value="">Custom test</option></select></label>
+          <div class="testFields">
+            <label>Minutes<input type="number" id="minutes" min="0" max="1440" value="0" required></label>
+            <label>Pass mark (%)<input type="number" id="target" min="1" max="100" value="70" required></label>
+          </div>
+          <div class="hint">0 minutes for untimed. Time continues while away.</div>
+        </div>
+        <div class="setting">
+          <div class="heading"><label for="lengthSlider">Questions <span id="maxLabel"></span></label>
+            <output for="lengthSlider" id="lengthBadge">20</output>
+          </div>
+          <input type="range" id="lengthSlider" min="1" max="100" value="20">
+          <div id="lengthPresets" role="group" aria-label="Quick question counts">
+            <button data-count="10">10</button><button data-count="20">20</button>
+            <button data-count="50">50</button><button data-count="all">All</button>
+          </div>
+        </div>
+        <details id="orderOptions">
+          <summary>Order and shuffling</summary>
+          <div class="toggle-row">
+            <div>
+              <div class="label">Randomize question order</div>
+              <div class="sublabel">Questions are shuffled each time you start.</div>
+            </div>
+            <label class="switch"><input type="checkbox" aria-label="Randomize question order" id="shuffleToggle" checked><span class="track"></span></label>
+          </div>
+
+          <div class="toggle-row" id="balanceRow">
+            <div>
+              <div class="label">Balance across chapters</div>
+              <div class="sublabel">Draw questions evenly from every chapter.</div>
+            </div>
+            <label class="switch"><input type="checkbox" aria-label="Balance across chapters" id="balanceToggle" checked><span class="track"></span></label>
+          </div>
+
+          <div class="toggle-row">
+            <div><div class="label">Shuffle answer choices</div>
+              <div class="sublabel">Keep order-dependent options in place.</div></div>
+            <label class="switch"><input aria-label="Shuffle answer choices" type="checkbox" id="mixAnswers"><span class="track"></span></label>
+          </div>
+        </details>
+      </div>
+      <div id="scope" hidden>
+        <div class="heading"><h3>Chapters</h3><span id="chapterCount"></span></div>
+        <label id="collectionField" hidden>Collection
+          <select id="collection"><option value="">All questions</option></select>
+        </label>
+        <div id="weightOptions" hidden>
+          <label class="weightToggle"><input id="weighted" type="checkbox"> Set chapter weights</label>
+          <p class="hint" id="weightHint" hidden>Enter weights from 1 to 100. A weight of 2 gets twice the share of 1 when possible. Counts show planned / available.</p>
+        </div>
+        <label><input type="checkbox" checked id="allChapters"> All chapters</label>
+        <div id="chapters"></div>
+        <label><input type="checkbox" id="onlyBookmarks"> Bookmarks only <span id="bookmarkCount"></span></label>
+        <details id="saveOptions" hidden>
+          <summary>Save or manage exam profiles</summary>
+          <label>Profile name<input id="profileName" maxlength="60" placeholder="e.g. Timed mock exam"></label>
+          <p class="hint">Profiles save test settings and selected chapters. Loading one clears bookmark and collection filters.</p>
+          <div class="btn-row">
+            <button id="saveProfile" class="btn">Save profile</button>
+            <button id="deleteProfile" class="link" hidden>Delete profile</button>
+          </div>
+        </details>
+        <p class="hint" role="status" id="profileStatus"></p>
+      </div>
+    </div>
+    <div class="setupFooter">
+      <div>
+        <strong id="sessionSummary" aria-live="polite"></strong>
+        <div class="notice" role="status" id="notice"></div>
+      </div>
+      <button class="btn primary" id="startBtn">Start quiz &rarr;</button>
+    </div>
+  </section>
   <div class="workspace">
     <div id="overview" hidden>
       <h2>Study details</h2>
@@ -74,83 +176,6 @@
       </section>
     </div>
     <aside>
-      <section id="settings" tabindex="-1" hidden>
-        <div class="heading"><h2>Quiz setup</h2><button class="btn primary" id="startBtn">Start quiz</button></div>
-        <div class="notice" id="notice">Select a question bank first.</div>
-
-      <div class="modes">
-        <button class="mode selected" id="modePractice" data-mode="practice" aria-pressed="true">Practice</button>
-        <button class="mode" id="modeTest" data-mode="test" aria-pressed="false">Test</button>
-      </div>
-      <div id="practiceOptions">
-        <label>Question selection
-          <select id="focus">
-            <option value="">Regular practice</option>
-            <option value="smart">Smart practice</option>
-            <option value="due">Due for review</option>
-            <option value="weak">Weak chapters</option>
-            <option value="unseen">Unseen questions</option>
-          </select>
-        </label>
-        <p id="modeHint" class="hint">Get feedback after each answer.</p>
-      </div>
-      <div class="study-box" id="timing" hidden>
-        <label>Exam profile<select id="profiles"><option value="">Custom test</option></select></label>
-        <div class="testFields">
-          <label>Minutes<input type="number" id="minutes" min="0" max="1440" value="0" required></label>
-          <label>Pass mark (%)<input type="number" id="target" min="1" max="100" value="70" required></label>
-        </div>
-        <div class="hint">0 minutes for untimed. Time continues while away.</div>
-        <label class="weightToggle"><input id="weighted" type="checkbox"> Set chapter weights</label>
-        <p class="hint" id="weightHint" hidden>Enter weights from 1 to 100. A weight of 2 gets twice the share of 1 when possible. Counts show planned / available.</p>
-      </div>
-      <div class="study-box" id="scope" hidden>
-        <label id="collectionField" hidden>Collection
-          <select id="collection"><option value="">All questions</option></select>
-        </label>
-        <label><input type="checkbox" checked id="allChapters"> All chapters</label>
-        <div id="chapters"></div>
-        <label><input type="checkbox" id="onlyBookmarks"> Bookmarks only <span id="bookmarkCount"></span></label>
-      </div>
-      <div class="setting">
-        <label for="lengthSlider">Number of questions <span id="maxLabel" style="color:var(--muted);font-weight:400"></span></label>
-        <div class="range-row">
-          <input type="range" id="lengthSlider" min="1" max="100" value="20">
-          <span class="count-badge" id="lengthBadge">20</span>
-        </div>
-      </div>
-
-      <div class="toggle-row">
-        <div>
-          <div class="label">Randomize question order</div>
-          <div class="sublabel">Questions are shuffled each time you start.</div>
-        </div>
-        <label class="switch"><input type="checkbox" aria-label="Randomize question order" id="shuffleToggle" checked><span class="track"></span></label>
-      </div>
-
-      <div class="toggle-row" id="balanceRow">
-        <div>
-          <div class="label">Balance across chapters</div>
-          <div class="sublabel">Draw questions evenly from every chapter.</div>
-        </div>
-        <label class="switch"><input type="checkbox" aria-label="Balance across chapters" id="balanceToggle" checked><span class="track"></span></label>
-      </div>
-
-      <div class="toggle-row">
-        <div><div class="label">Shuffle answer choices</div>
-          <div class="sublabel">Keep order-dependent options in place.</div></div>
-        <label class="switch"><input aria-label="Shuffle answer choices" type="checkbox" id="mixAnswers"><span class="track"></span></label>
-      </div>
-      <div id="saveOptions" hidden>
-        <label>Profile name<input id="profileName" maxlength="60" placeholder="e.g. Timed mock exam"></label>
-        <p class="hint">Profiles save test settings and selected chapters. Loading one clears bookmark and collection filters.</p>
-        <div class="btn-row">
-          <button id="saveProfile" class="btn">Save profile</button>
-          <button id="deleteProfile" class="link" hidden>Delete profile</button>
-        </div>
-        <p class="hint" role="status" id="profileStatus"></p>
-      </div>
-      </section>
       <section id="imports">
       <h2>Import a book</h2>
       <p class="hint">Choose a practice-test PDF with questions and an answer key. Processing stays on this device.</p>

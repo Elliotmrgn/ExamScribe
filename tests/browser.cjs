@@ -107,6 +107,7 @@ async function quizExperience(browser) {
   assert.equal(await p.isDisabled('#startBtn'),true);
   await p.check('#chapters input[value="2"]');
   assert.equal(await p.textContent('#lengthBadge'),'2');
+  await p.click('#orderOptions summary');
   await p.check('#mixAnswers');
   await p.uncheck('#shuffleToggle');
   await p.click('#startBtn');
@@ -210,6 +211,13 @@ async function dashboard(browser) {
   await p.waitForSelector('#overview');
   assert.equal(await p.locator('.point').count(),12);
   assert.equal(await p.textContent('#seen'),'120 / 120');
+  await p.click('#quizLink');
+  await p.click('[data-count="10"]');
+  assert.match(await p.textContent('#sessionSummary'),/10 questions/);
+  await p.click('[data-count="all"]');
+  assert.equal(await p.textContent('#lengthBadge'),'120');
+  await p.click('[data-count="20"]');
+  assert.equal(await p.textContent('#chapterCount'),'6 of 6 selected');
   assert.equal(await p.textContent('#accuracy'),'72%');
   assert.equal(await p.locator('#resume').isVisible(),false);
   assert.equal(await p.locator('#quizLink').isVisible(),true);
@@ -395,6 +403,7 @@ async function adaptive(browser) {
   await p.keyboard.press('Home');
   for(let i=0;i<3;i++) await p.keyboard.press('ArrowRight');
   assert.deepEqual(await p.locator('#chapters small').allTextContents(),['3 / 5','1 / 5']);
+  await p.click('#saveOptions summary');
   await p.fill('#profileName','Domain review');
   await p.click('#saveProfile');
   await p.getByText('Profile saved.').waitFor();
@@ -431,6 +440,7 @@ async function adaptive(browser) {
   await fresh.selectOption('#profiles','Domain review');
   assert.equal(await fresh.inputValue('#minutes'),'45');
   fresh.once('dialog',d=>d.accept());
+  await fresh.click('#saveOptions summary');
   await fresh.click('#deleteProfile');
   await fresh.getByText('Profile deleted. Current settings kept.').waitFor();
   console.log('Adaptive sets, recommendations, targets, weighted profiles, resume and restore passed');

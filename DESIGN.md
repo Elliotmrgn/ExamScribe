@@ -72,7 +72,7 @@ components:
 
 ## Handoff | 2026-12-24
 
-Phases 1 through 3 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
+Phases 1 through 4 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
 **Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
@@ -117,7 +117,16 @@ Edge smoke checks at 1150 and 510 pixels covered five synthetic books, reversed 
 - The optional book.cover stores color and motif values. Only built-in choices render. IndexedDB updates preserve the question revision, shelf order, draft and bookmarks. Single-book exports and full backups include overrides. Cover changes are excluded from the JSON bank identifier. Local overrides take priority on duplicate imports.
 - The second Mango pose in web/art/reading.png marks the drop area. Keep the header shortcut for direct file selection. Recognition controls and competing import buttons disable while parsing.
 - Edge checks in temporary profiles at 990px and 510px covered filtering, expanding and collapsing with a later selection, customization across reload, draft retention, stale editor writes, single-bank import and full backup restoration. A separate Security+ sample PDF import produced 993 available questions across five chapters.
-- Remaining checks include the full Playwright suite (new cases in tests/browser.cjs), scanned-page OCR, phone hardware and rebuilding the portable executable. Phase 4 is quiz setup. Preserve mode switching, filters, timing and profiles.
+- Remaining checks include the full Playwright suite (new cases in tests/browser.cjs), scanned-page OCR, phone hardware and rebuilding the portable executable. Quiz setup moved out of the import sidebar in Phase 4.
+
+### Phase 4 | Quiz setup
+
+- The Start a new quiz link targets a full-width setup section above Study details. Change book returns to the shelf. Keep the selected filename visible and wrap it on phones.
+- Practice shows selection strategies. Test shows timing, pass mark, profiles and optional chapter weights. Both modes keep chapter selection, bookmark and collection filters, and the length slider. Order and shuffling and profile editing are native disclosures. The profile selector remains visible in Test.
+- Shortcuts for 10, 20 and 50 appear below the current pool limit. All selects the current maximum. The live summary uses the effective length and test settings. An empty pool disables Start quiz. Checked chapter totals reflect available items after collection and bookmark filters. Unchecked chapters retain their full counts.
+- At 760px and below the columns stack. On small screens at least 600px tall the summary and start action stay at the bottom of the viewport while scrolling the setup section.
+- Headless Edge checks with synthetic data covered Practice and Test launches, length presets, empty chapter and bookmark filters, shuffling, weighted distribution, saving and loading a timed profile, and 390px layout. Run the complete browser suite when Node and Playwright are available. Physical phone testing and portable rebuild remain outstanding.
+- Files changed include web/index.html, web/dashboard.css, web/js/index.js, web/js/profiles.js and tests/browser.cjs. Refresh web/assets.js after web changes. Phase 5 focuses on the active quiz and feedback experience.
 
 ## Color and type
 
@@ -127,7 +136,7 @@ Use Lora for headings and Source Sans 3 for questions, answers and controls. Res
 
 ## Existing layout and behavior to preserve
 
-The dashboard occupies 92% of the viewport up to 1200px. Leave a 5% gap between progress and the setup pane. At 950px, metrics wrap to two columns. At 760px, stack progress, setup and history. At 550px, reduce quiz padding. The home navigation uses two rows at 760px and below.
+The dashboard occupies 92% of the viewport up to 1200px. Keep setup above the detailed analytics and import pane. At 950px, metrics wrap to two columns. At 760px, stack the two setup columns. At 550px, reduce quiz padding. The home navigation uses two rows at 760px and below.
 
 ## Elevation & Depth
 
@@ -139,7 +148,7 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
 
 ## Components
 
-- **Start quiz** sits beside the setup heading. Its green darkens on hover. Disabled buttons dim.
+- **Start quiz** sits beside the live session summary. Its green darkens on hover. Disabled buttons dim.
 - **Secondary buttons and inputs** share a pale fill and a fine rule. Keyboard focus uses a rust outline with a gap.
 - **Question labels** group chapter, page and question numbers above the prompt.
 - **Mastery bars** accompany numeric percentages. Keep the text visible when space is limited.
@@ -157,7 +166,7 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
 
 ### Do:
 
-- **Do** keep progress for the selected bank beside quiz setup on wide screens.
+- **Do** keep progress for the selected bank beside the bookshelf on wide screens.
 - **Do** show question coverage alongside chapter mastery.
 
 ### Don't:

@@ -33,7 +33,7 @@ const $ = id => document.getElementById(id);
 let desiredCount = 20;
 let plan;
 const focusHelp = {
-  '':'Get feedback after each answer.',
+  '':'Draw from the chapters you select.',
   smart:'Due reviews first, then new questions and previous answers. Weaker chapters get priority within each group.',
   due:'Review missed answers after 10 minutes. Correct answers return after 1, 3, 7, 14 and then 30 days.',
   weak:'Practice chapters below 80% on the latest answers to current question versions.',
@@ -56,7 +56,7 @@ function refreshSuggestion() {
     }
     updateCount();
     $('settings').scrollIntoView({block:'start'});
-    startBtn.focus({preventScroll:true});
+    $('settings').focus({preventScroll:true});
   };
 }
 
@@ -68,7 +68,7 @@ function refreshTime() {
 setInterval(refreshTime,30000);
 document.addEventListener('visibilitychange',refreshTime);
 $('focus').onchange = updateCount;
-$('weighted').onchange = updateCount;
+
 
 let available = [], bookmarks = new Set();
 
@@ -82,9 +82,38 @@ function selectedChapters() {
   return [...$('chapters').querySelectorAll('input:checked')].map(el => el.value);
 }
 
+function refreshSessionSummary() {
+  const count = Number(badge.textContent);
+  const test = selectedMode === 'test';
+  const parts = [test ? 'Test' : 'Practice', count + (count === 1 ? ' question' : ' questions')];
+  if (test) {
+    if ($('minutes').validity.valid) parts.push(Number($('minutes').value) ? $('minutes').value + ' min' : 'Untimed');
+    if ($('target').validity.valid) parts.push($('target').value + '% to pass');
+  } else if ($('focus').value) {
+    parts.push($('focus').selectedOptions[0].textContent);
+  }
+  if ($('onlyBookmarks').checked) parts.push('Bookmarks only');
+  $('sessionSummary').textContent = parts.join(' \u00b7 ');
+  for (const button of $('lengthPresets').children) {
+    const all = button.dataset.count === 'all';
+    button.hidden = !all && Number(button.dataset.count) >= Number(slider.max);
+    button.disabled = slider.disabled;
+    button.setAttribute('aria-pressed', !button.hidden && !button.disabled && count === Number(all ? slider.max : button.dataset.count));
+  }
+}
+
+$('lengthPresets').onclick = event => {
+  const value = event.target.dataset.count;
+  if (!value) return;
+  slider.value = value === 'all' ? slider.max : value;
+  slider.dispatchEvent(new Event('input'));
+};
+$('minutes').oninput = $('target').oninput = refreshSessionSummary;
+
 function updateCount() {
   const selected = new Set(selectedChapters());
   const total = $('chapters').childElementCount;
+  $('chapterCount').textContent = selected.size + ' of ' + total + ' selected';
   $('allChapters').checked = selected.size === total;
   $('allChapters').indeterminate = selected.size > 0 && selected.size < total;
   const collection = $('collection').value;
@@ -107,6 +136,7 @@ function updateCount() {
   maxLabel.textContent = `(max ${n})`;
   badge.textContent = n ? slider.value : '0';
   previewWeights(scoped,Number(badge.textContent),weighted);
+  refreshSessionSummary();
 }
 
 $('allChapters').onchange = () => {
@@ -158,6 +188,7 @@ async function selectBank(id, book) {
     line.append(label,weight);
     $('chapters').append(line);
   }
+  $('setupBook').textContent = String(book.source.fileName || book.source.title || 'Question bank').replace(/\.pdf$/i,'');
   $('scope').hidden = false;
   notice.style.display = 'none';
   updateCount();
@@ -293,7 +324,7 @@ document.querySelectorAll('.mode').forEach(m => {
     m.classList.add('selected');
     document.querySelectorAll('.mode').forEach(x => x.setAttribute('aria-pressed', x === m));
     selectedMode = m.dataset.mode;
-    $('timing').hidden = $('saveOptions').hidden = selectedMode !== 'test';
+    $('weightOptions').hidden = $('timing').hidden = $('saveOptions').hidden = selectedMode !== 'test';
     $('practiceOptions').hidden = selectedMode === 'test';
     updateCount();
   });
@@ -302,7 +333,10 @@ document.querySelectorAll('.mode').forEach(m => {
 slider.addEventListener('input', () => {
   desiredCount = Number(slider.value);
   if (selectedMode === 'test' && $('weighted').checked) updateCount();
-  else badge.textContent = slider.value;
+  else {
+    badge.textContent = slider.value;
+    refreshSessionSummary();
+  }
 });
 
 // ---------- file selection & scraping ----------
@@ -448,7 +482,7 @@ function refreshDashboard() {
       for (const box of $('chapters').querySelectorAll('[type=checkbox]')) box.checked = box.value === String(key);
       updateCount();
       $('settings').scrollIntoView({block:'start'});
-      startBtn.focus({preventScroll:true});
+      $('settings').focus({preventScroll:true});
     });
 }
 
@@ -477,7 +511,9 @@ restoreFile.onchange = async () => {
   } catch (err) { showError('Restore failed: ' + err.message); }
 };
 
-refreshBanks().catch(err => showError(err.message));
+refreshBanks().then(() => {
+  if (location.hash === '#settings' && selectedBankId) $('settings').scrollIntoView();
+}).catch(err => showError(err.message));
 
 
 window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
