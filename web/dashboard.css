@@ -252,9 +252,46 @@ main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; ma
   .workspace aside { order:-1; margin:0 0 24px }
 }
 
-#bankList:not(.expanded) .bank-item:nth-child(n+4) { display:none }
+
 #bankTitle:not(.long) {
   text-decoration:none;
   background:linear-gradient(179deg,transparent 32%,var(--ochre) 35% 58%,transparent 62%) left bottom / 72% .2em no-repeat;
   padding-bottom:.12em;
+}
+
+/* Library and cover editor */
+.shelfTools { display:flex; align-items:center; gap:16px; margin-top:14px }
+#bookSearch { flex:1; min-width:0; background:var(--panel); padding:8px 12px; border:1px solid #938d7d; border-radius:7px }
+#searchStatus:empty { display:none }
+.customize { color:var(--accent); font-weight:600 }
+.customize:hover { text-decoration:underline }
+#library .actions { margin-top:auto; gap:5px 10px }
+#library .customize { order:-1; flex-basis:100%; text-align:left }
+#imports .dropzone { background:var(--bg); border:1px dashed var(--signal); border-radius:12px; color:var(--accent); padding:14px; font-weight:600 }
+#imports .dropzone:is(:hover,.drag) { background:var(--selected) }
+.dropzone img { display:block; margin:0 auto 8px; pointer-events:none }
+#imports .btn-row { flex-wrap:wrap }
+#browseBtn { background:var(--accent); color:white }
+#coverEditor { width:min(570px,94vw); padding:24px; border:1px solid var(--border); border-radius:16px; background:var(--panel) var(--paper); color:var(--text) }
+#coverEditor::backdrop { background:#18291685 }
+#coverName { overflow-wrap:anywhere }
+.coverLayout { display:grid; grid-template-columns:38% 1fr; gap:24px; margin:22px 0; align-items:center }
+.previewWrap { container-type:inline-size; overflow-wrap:anywhere }
+#coverEditor fieldset { margin:0 0 16px; padding:0; border:0; min-width:0 }
+#coverEditor legend { margin-bottom:8px; font-weight:600 }
+#papers,#motifs { display:grid; grid-template-columns:repeat(6,1fr); gap:8px }
+#motifs { grid-template-columns:repeat(4,1fr) }
+#coverEditor label { position:relative; cursor:pointer }
+#coverEditor input { position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer }
+#coverEditor label span { background:var(--bg); color:var(--accent); border:1px solid var(--border); border-radius:7px; display:grid; padding:5px; min-height:36px }
+#coverEditor label svg { width:100%; align-self:center }
+#coverEditor input:checked + span { outline:2px solid var(--accent); outline-offset:1px }
+#coverEditor input:focus-visible + span { box-shadow:0 0 0 5px var(--ochre) }
+#coverEditor .btn-row { justify-content:flex-end; border-top:1px solid var(--border); padding-top:16px }
+#saveCover { width:auto }
+#coverError { color:var(--bad) }
+@media(max-width:550px) {
+  #coverEditor { padding:18px }
+  .coverLayout { grid-template-columns:1fr; gap:14px; margin:14px 0 }
+  .previewWrap { width:124px; margin:auto }
 }

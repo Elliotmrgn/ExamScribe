@@ -72,7 +72,7 @@ components:
 
 ## Handoff | 2026-12-24
 
-Phases 1 and 2 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
+Phases 1 through 3 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
 **Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
@@ -110,7 +110,14 @@ Edge smoke checks at 1150 and 510 pixels covered five synthetic books, reversed 
 
 - Reviewed Edge renders at 1280px and in a 390px frame using an isolated temporary profile and synthetic data. Fixed a stranded tools icon and a hard-to-find fourth book. Tested the empty state, picker trigger with a stub, draft visibility, expansion, bank selection, a long filename, missing accuracy, setup navigation, 12 score points and history filtering.
 - Full Playwright regression, actual PDF import, resuming through grading, offline reload and a fresh portable build still need verification. The screenshot uses sample scores. It is outside the packaged web assets.
-- Next checkpoint is visual approval. Phase 3 covers library and import refinements. Keep the selected book visible when collapsing a large shelf. Other Mango poses remain pending.
+### Phase 3 | Library and import
+
+- Search matches filenames without regard to case and treats underscores as spaces. Searching includes hidden books. Collapsing shows the selected book and two others. Add a book jumps to PDF, OCR, JSON and full backup controls.
+- Customize cover opens a native dialog with a live preview, six named paper colors and eight illustrations. Cancel discards the preview. Use automatic cover followed by Save cover removes the override.
+- The optional book.cover stores color and motif values. Only built-in choices render. IndexedDB updates preserve the question revision, shelf order, draft and bookmarks. Single-book exports and full backups include overrides. Cover changes are excluded from the JSON bank identifier. Local overrides take priority on duplicate imports.
+- The second Mango pose in web/art/reading.png marks the drop area. Keep the header shortcut for direct file selection. Recognition controls and competing import buttons disable while parsing.
+- Edge checks in temporary profiles at 990px and 510px covered filtering, expanding and collapsing with a later selection, customization across reload, draft retention, stale editor writes, single-bank import and full backup restoration. A separate Security+ sample PDF import produced 993 available questions across five chapters.
+- Remaining checks include the full Playwright suite (new cases in tests/browser.cjs), scanned-page OCR, phone hardware and rebuilding the portable executable. Phase 4 is quiz setup. Preserve mode switching, filters, timing and profiles.
 
 ## Color and type
 

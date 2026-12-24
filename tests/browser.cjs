@@ -238,6 +238,28 @@ async function dashboard(browser) {
   await p.reload();
   await p.waitForSelector('.point');
   assert.match(await p.textContent('#bankTitle'),/CCNA/);
+  await p.fill('#bookSearch','second');
+  assert.equal(await p.locator('.bank-item:visible').count(),1);
+  await p.fill('#bookSearch','missing title');
+  assert.match(await p.textContent('#searchStatus'),/No matching/);
+  await p.fill('#bookSearch','');
+  const selected = p.locator('.bank-item.selected');
+  await selected.locator('.customize').click();
+  await p.check('#motifs input[value=moon]');
+  await p.check('#papers input[value="#ffc29e"]');
+  await p.click('#saveCover');
+  await p.waitForSelector('#coverEditor',{state:'hidden'});
+  await p.reload();
+  await selected.locator('.customize').click();
+  assert.equal(await p.isChecked('#motifs input[value=moon]'),true);
+  assert.equal(await p.isChecked('#papers input[value="#ffc29e"]'),true);
+  await p.click('#autoCover');
+  await p.click('#cancelCover');
+  await selected.locator('.customize').click();
+  assert.equal(await p.isChecked('#motifs input[value=moon]'),true);
+  await p.click('#autoCover');
+  await p.click('#saveCover');
+  await p.waitForSelector('#coverEditor',{state:'hidden'});
   console.log('Dashboard, history filters, review and chapter practice passed');
 }
 

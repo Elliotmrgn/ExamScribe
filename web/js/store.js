@@ -92,11 +92,36 @@ async function writeBook(id, book, editing = false) {
         return;
       }
       if (!editing && current?.book.editToken) return;
+      // A stale question editor or a repeat PDF scan must preserve the latest artwork.
+      if (editing || current?.book.cover) {
+        if (current.book.cover) book.cover = current.book.cover;
+        else delete book.cover;
+      }
       if (editing) book.editToken = crypto.randomUUID();
       store.put({id, savedAt:editing ? current.savedAt : Date.now(), book});
     };
     tx.oncomplete = () => resolve(id);
     tx.onabort = () => reject(tx.error || new Error('Bank changed elsewhere. Reload before saving.'));
+  });
+}
+
+// Update just the cover on the current record, without changing the question revision.
+export async function saveCover(id, cover) {
+  const db = await openDb();
+  const tx = db.transaction(BANKS_STORE, 'readwrite');
+  db.close();
+  const store = tx.objectStore(BANKS_STORE);
+  const read = store.get(id);
+  return new Promise((resolve,reject) => {
+    read.onsuccess = () => {
+      const row = read.result;
+      if (!row) return tx.abort();
+      if (cover) row.book.cover = cover;
+      else delete row.book.cover;
+      store.put(row);
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(tx.error || new Error('Book no longer available. Reload the library.'));
   });
 }
 
@@ -237,7 +262,8 @@ export async function importBankJson(file) {
   validateBook(book);
   book.version = book.version || 1;
   // Store under a synthetic id derived from its own content.
-  const bytes = new TextEncoder().encode(JSON.stringify(book));
+  const {cover, ...content} = book;
+  const bytes = new TextEncoder().encode(JSON.stringify(content));
   const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
   const hash = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
   assignQuestionIds(book);

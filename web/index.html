@@ -42,6 +42,11 @@
   <div class="spread" hidden id="spread">
     <section id="library">
       <div class="heading"><h2>Your bookshelf</h2><button id="expandShelf" aria-controls="bankList" aria-expanded="false" hidden>View all</button></div>
+      <div class="shelfTools">
+        <input id="bookSearch" type="search" placeholder="Search books" aria-label="Search books">
+        <a href="#imports">Add a book</a>
+      </div>
+      <p id="searchStatus" class="hint" role="status"></p>
       <div class="bank-list" id="bankList"></div>
     </section>
     <section id="progressSummary">
@@ -148,16 +153,18 @@
       </section>
       <section id="imports">
       <h2>Import a book</h2>
-      <label class="scanSetting">PDF recognition
+      <p class="hint">Choose a practice-test PDF with questions and an answer key. Processing stays on this device.</p>
+      <label class="scanSetting">Read PDF using
         <select id="ocr">
-          <option value="">Embedded text only</option>
-          <option value="auto">OCR on sparse pages</option>
-          <option value="all">OCR on every page</option>
+          <option value="">Selectable text only</option>
+          <option value="auto">Auto-detect scanned pages (OCR)</option>
+          <option value="all">Scan every page (OCR)</option>
         </select>
       </label>
       <p class="hint" id="ocrHint" hidden>English OCR runs on this device and can take several seconds per page. Check answer keys after import.</p>
       <div class="dropzone" id="dropzone" tabindex="0" role="button">
-        Drop a practice-test PDF here
+        <img src="art/reading.png" width="108" alt="" loading="lazy">
+        Drop a PDF here or choose a file
       </div>
       <input type="file" id="fileInput" accept="application/pdf,.pdf" hidden>
       <input type="file" id="importInput" accept="application/json,.json" hidden>
@@ -171,7 +178,7 @@
 
       <div class="btn-row">
         <button class="btn" id="browseBtn">Browse for PDF</button>
-          <button class="btn" id="importBtn" title="Restore a bank from a JSON backup">Import bank</button>
+          <button class="btn" id="importBtn" title="Restore a bank from a JSON backup">Import bank JSON</button>
       </div>
       <details id="backup">
         <summary style="cursor:pointer">Full backup and restore</summary>
@@ -214,6 +221,25 @@
     </div>
   </section>
 </main>
+<dialog id="coverEditor" aria-labelledby="coverHeading">
+  <form id="coverForm">
+    <h2 id="coverHeading">Customize cover</h2>
+    <p class="hint" id="coverName"></p>
+    <div class="coverLayout">
+      <div class="previewWrap"><div id="coverPreview" class="cover" aria-hidden="true"></div></div>
+      <div>
+        <fieldset><legend>Paper color</legend><div id="papers"></div></fieldset>
+        <fieldset><legend>Illustration</legend><div id="motifs"></div></fieldset>
+        <button type="button" class="link" id="autoCover">Use automatic cover</button>
+      </div>
+    </div>
+    <p role="alert" id="coverError"></p>
+    <div class="btn-row">
+      <button class="btn" type="button" id="cancelCover">Cancel</button>
+      <button class="btn primary" id="saveCover">Save cover</button>
+    </div>
+  </form>
+</dialog>
 <script type="module" src="js/index.js"></script>
 </body>
 </html>

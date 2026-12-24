@@ -24,14 +24,79 @@ function seedFor(value) {
   return seed;
 }
 
-export function bookCover(title, id) {
+export function bookCover(title, id, choice) {
   const label = title.replace(/_+/g,' ').trim();
   const seed = seedFor(String(id));
   const illustration = seedFor(label.toLowerCase());
-  const motif = topics.find(([pattern]) => pattern.test(label))?.[1] ||
+  const motif = (typeof choice?.motif === "string" && Object.hasOwn(art,choice.motif) && choice.motif) ||
+    topics.find(([pattern]) => pattern.test(label))?.[1] ||
     general[illustration % general.length];
   return {
-    label, color:paper[seed % paper.length],
+    label, motif, color:paper.includes(choice?.color) ? choice.color : paper[seed % paper.length],
     svg:'<svg viewBox="0 0 100 64" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none">' + art[motif] + '</svg>'
+  };
+}
+
+export function paintCover(node, cover) {
+  node.style.setProperty('--cloth',cover.color);
+  node.innerHTML = '<span class="coverTitle"></span>' + cover.svg;
+  node.firstChild.textContent = cover.label;
+}
+
+export function initCoverEditor(save) {
+  const $ = id => document.getElementById(id);
+  const dialog = $('coverEditor');
+  const form = $('coverForm');
+  const names = ['Sage','Peach','Sky','Honey','Rose','Lilac'];
+  function option(group,name,value,label,svg) {
+    const wrapper = document.createElement('label');
+    const radio = document.createElement('input');
+    Object.assign(radio,{type:'radio',name,value});
+    radio.setAttribute('aria-label',label);
+    wrapper.title = label;
+    const tile = document.createElement('span');
+    if (svg) tile.innerHTML = svg;
+    else tile.style.backgroundColor = value;
+    wrapper.append(radio,tile);
+    $(group).append(wrapper);
+  }
+  paper.forEach((value,i)=>option('papers','color',value,names[i]));
+  for (const motif of Object.keys(art)) {
+    option('motifs','motif',motif,motif,bookCover('',0,{motif}).svg);
+  }
+  return (bank,title,node) => {
+    let choice = bank.book.cover;
+    function preview() {
+      const cover = bookCover(title,bank.id,choice);
+      form.elements.color.value = cover.color;
+      form.elements.motif.value = cover.motif;
+      paintCover($('coverPreview'),cover);
+    }
+    $('coverName').textContent = title;
+    $('coverError').textContent = '';
+    preview();
+    form.onchange = () => {
+      choice = {color:form.elements.color.value,motif:form.elements.motif.value};
+      preview();
+    };
+    $('autoCover').onclick = () => { choice = null; preview(); };
+    $('cancelCover').onclick = () => dialog.close();
+    form.onsubmit = async event => {
+      event.preventDefault();
+      const selected = choice;
+      $('saveCover').disabled = true;
+      try {
+        await save(bank.id,selected);
+        if (selected) bank.book.cover = selected;
+        else delete bank.book.cover;
+        paintCover(node,bookCover(title,bank.id,selected));
+        dialog.close();
+      } catch (error) {
+        $('coverError').textContent = error.message;
+      } finally {
+        $('saveCover').disabled = false;
+      }
+    };
+    dialog.showModal();
   };
 }

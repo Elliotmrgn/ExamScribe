@@ -1,11 +1,11 @@
-import { bookCover } from './covers.js';
+import { bookCover, paintCover, initCoverEditor } from './covers.js';
 import { setupModel } from './tutor.js';
 import { studyPlan, focusPool, recommendation } from './adaptive.js';
 import { initProfiles, showWeights, previewWeights, testReady, testChapters } from './profiles.js';
 import { bankItems, collectionNames } from './questions.js';
 import { renderDashboard } from './dashboard.js';
 import { quizItems, isGradable, quizSummary } from './grading.js';
-import { getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
+import { saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
 const bankList = document.getElementById('bankList');
 
@@ -184,11 +184,29 @@ async function selectBank(id, book) {
 
 // ---------- bank list ----------
 
+const editCover = initCoverEditor(saveCover);
+const search = $('bookSearch');
+function filterShelf() {
+  const query = search.value.trim().replace(/_+/g,' ').toLowerCase();
+  const expanded = bankList.classList.contains('expanded');
+  const items = Array.from(bankList.children);
+  const selected = items.findIndex(item => item.classList.contains('selected'));
+  let matches = 0;
+  items.forEach((item,index) => {
+    const match = item.querySelector('.name').textContent.replace(/_+/g,' ').toLowerCase().includes(query);
+    if (match) matches++;
+    item.hidden = query ? !match : !expanded && index !== selected && index >= (selected >= 3 ? 2 : 3);
+  });
+  expandShelf.hidden = !!query || items.length <= 3;
+  $('searchStatus').textContent = query ? (matches ? matches + (matches === 1 ? ' book' : ' books') : 'No matching books. Try another title.') : '';
+}
+search.oninput = filterShelf;
 const expandShelf = $('expandShelf');
 function setShelfExpanded(expanded) {
   expandShelf.setAttribute('aria-expanded', String(expanded));
   expandShelf.textContent = expanded ? 'Show fewer' : 'View all (' + library.length + ')';
   bankList.classList.toggle('expanded', expanded);
+  filterShelf();
 }
 expandShelf.onclick = () => setShelfExpanded(!bankList.classList.contains('expanded'));
 
@@ -206,26 +224,22 @@ async function refreshBanks() {
     refreshDashboard();
   }
   bankList.replaceChildren();
-  expandShelf.hidden = banks.length <= 3;
-  setShelfExpanded(banks.indexOf(current) >= 3);
+  search.value = '';
 
   for (const bank of banks) {
     const item = document.createElement('div');
     item.className = 'bank-item' + (bank.id === selectedBankId ? ' selected' : '');
     item.dataset.id = bank.id;
-    const title = (bank.fileName || bank.title || bank.id).replace(/\.pdf$/i,'');
-    const cover = bookCover(title, bank.id);
-    item.style.setProperty('--cloth',cover.color);
+    const title = String(bank.fileName || bank.title || bank.id).replace(/\.pdf$/i,'');
+
     item.innerHTML = `
       <button class="body" type="button">
-        <span class="cover" aria-hidden="true">
-          <span class="coverTitle"></span>
-          ${cover.svg}
-        </span>
+        <span class="cover" aria-hidden="true"></span>
         <span class="name"></span>
         <span class="meta">${bank.questions} questions / ${bank.chapters} chapters</span>
       </button>
       <div class="actions">
+        <button class="customize">Customize cover</button>
         <button class="export" title="Export backup">Export</button>
         <button class="remove" title="Remove">Remove</button>
       </div>`;
@@ -243,7 +257,9 @@ async function refreshBanks() {
       item.querySelector('.actions').append(review);
     }
     item.querySelector('.name').textContent = title;
-    item.querySelector('.coverTitle').textContent = cover.label;
+    const node = item.querySelector('.cover');
+    paintCover(node, bookCover(title,bank.id,bank.book.cover));
+    item.querySelector('.customize').onclick = () => editCover(bank,title,node);
     item.addEventListener('click', e => {
       if (e.target.closest('.actions')) return;
 
@@ -251,6 +267,8 @@ async function refreshBanks() {
         b.classList.toggle('selected', b === item);
         b.querySelector('.body').setAttribute('aria-pressed', b === item);
       }
+      search.value = '';
+      filterShelf();
       selectBank(bank.id, bank.book).then(() => {
         if (selectedBankId === bank.id) $('current').focus();
       }).catch(err => showError(err.message));
@@ -264,6 +282,7 @@ async function refreshBanks() {
     item.querySelector('.export').addEventListener('click', () => exportBankJson(bank.book));
     bankList.appendChild(item);
   }
+  setShelfExpanded(false);
 }
 
 // ---------- mode selection ----------
@@ -292,9 +311,9 @@ for (const button of document.querySelectorAll('.importPdf')) {
   button.onclick = () => $('browseBtn').click();
 }
 document.getElementById('browseBtn').addEventListener('click', () => fileInput.click());
-dropzone.addEventListener('click', () => fileInput.click());
+dropzone.addEventListener('click', () => $('browseBtn').click());
 dropzone.onkeydown = e => {
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); dropzone.click(); }
 };
 dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
 dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
@@ -332,7 +351,8 @@ async function handlePdf(file) {
   scanning = new AbortController();
   const options = {ocr:$('ocr').value,signal:scanning.signal};
   $('stopScan').hidden = false;
-  $('ocr').disabled = $('browseBtn').disabled = true;
+  for (const el of document.querySelectorAll('.importPdf,#ocr,#browseBtn,#importBtn')) el.disabled = true;
+  dropzone.setAttribute('aria-disabled','true');
   setProgress(0.02, `Reading ${file.name}…`);
   try {
     const { scrapePdf } = await import("./scraper.js");
@@ -364,7 +384,8 @@ async function handlePdf(file) {
     showError(options.signal.aborted ? 'Import canceled.' : `Import failed: ${err.message || err}`);
   } finally {
     scanning = null;
-    $('ocr').disabled = $('browseBtn').disabled = false;
+    for (const el of document.querySelectorAll('.importPdf,#ocr,#browseBtn,#importBtn')) el.disabled = false;
+    dropzone.removeAttribute('aria-disabled');
     $('stopScan').hidden = true;
   }
 }
