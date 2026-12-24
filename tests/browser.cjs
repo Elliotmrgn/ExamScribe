@@ -47,7 +47,17 @@ async function history(browser) {
   assert.equal(await p.isDisabled('.option.correct'),true);
   assert.equal(await p.textContent('.option.correct .answerMark'),'Correct');
   assert.equal(await p.getAttribute('.dot.current','aria-current'),'step');
-  await p.click('#nextBtn');
+  assert.equal(await p.locator('.dot[tabindex="0"]').count(),1);
+  await p.focus('.dot.current');
+  await p.keyboard.press('End');
+  assert.equal(await p.textContent('.dot:focus'),'2');
+  assert.equal(await p.textContent('.dot.current'),'1');
+  await p.keyboard.press('ArrowLeft');
+  assert.equal(await p.textContent('.dot:focus'),'1');
+  await p.keyboard.press('ArrowRight');
+  await p.keyboard.press('Enter');
+  assert.equal(await p.textContent('.dot.current'),'2');
+  assert.equal(await p.locator('.dot[aria-current]').count(),1);
   await p.click('#nextBtn');
   await p.getByText('Results saved').waitFor();
   assert.equal(await p.textContent('#resPct'),'50%');

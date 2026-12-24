@@ -263,11 +263,13 @@ async function refreshBanks() {
     item.dataset.id = bank.id;
     const title = String(bank.fileName || bank.title || bank.id).replace(/\.pdf$/i,'');
 
+    item.setAttribute('role','group');
+    item.setAttribute('aria-label',title);
     item.innerHTML = `
       <button class="body" type="button">
         <span class="cover" aria-hidden="true"></span>
         <span class="name"></span>
-        <span class="meta">${bank.questions} questions / ${bank.chapters} chapters</span>
+        <span class="meta">${bank.questions} question${bank.questions === 1 ? '' : 's'} / ${bank.chapters} chapter${bank.chapters === 1 ? '' : 's'}</span>
       </button>
       <div class="actions">
         <button class="customize">Customize cover</button>
@@ -406,7 +408,7 @@ async function handlePdf(file) {
     setProgress(0.97, 'Saving to cache…');
     const id = await saveBank(book, file);
     const summary = quizSummary(book);
-    setProgress(1, `Done — ${summary.questions} questions from ${summary.chapters} chapters.`);
+    setProgress(1, `Done — ${summary.questions} question${summary.questions === 1 ? '' : 's'} from ${summary.chapters} chapter${summary.chapters === 1 ? '' : 's'}.`);
     selectedBankId = id;
     await refreshBanks();
     $('current').focus();

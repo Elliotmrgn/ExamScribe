@@ -181,25 +181,60 @@ bookSub.textContent = `${items.length} question${items.length === 1 ? '' : 's'} 
 
 // ---------- rendering ----------
 
+// A resumed quiz may already have answers and flags throughout the bank.
+function updateDot(i) {
+  const d = dots.children[i];
+  const state = revealed[i] ? (isCorrect(items[i], answers[i]) ? 'correct' : 'incorrect') :
+    answers[i].size ? 'answered' : 'unanswered';
+  d.classList.toggle('flagged', flags[i]);
+  d.classList.toggle('answered', !!answers[i].size);
+  d.classList.toggle('current', i === idx);
+  d.classList.toggle('correct', state === 'correct');
+  d.classList.toggle('wrong', state === 'incorrect');
+  d.setAttribute('aria-label', 'Question ' + (i+1) + ', ' + state + (flags[i] ? ', flagged' : ''));
+  if (i === idx) d.setAttribute('aria-current','step');
+  else d.removeAttribute('aria-current');
+  d.tabIndex = i === idx ? 0 : -1;
+}
+
 function renderDots() {
-  dots.innerHTML = '';
+  if (dots.childElementCount) {
+    if (renderedIndex !== idx) updateDot(renderedIndex);
+    updateDot(idx);
+    return;
+  }
   items.forEach((it, i) => {
     const d = document.createElement('button');
     d.className = 'dot';
-    if (flags[i]) d.classList.add('flagged');
-    if (answers[i].size) d.classList.add('answered');
-    if (i === idx) d.classList.add('current');
-    if (revealed[i]) d.classList.add(isCorrect(it, answers[i]) ? 'correct' : 'wrong');
-    const state = revealed[i] ? (d.classList.contains('correct') ? 'correct' : 'incorrect') :
-      answers[i].size ? 'answered' : 'unanswered';
-    d.setAttribute('aria-label', 'Question ' + (i+1) + ', ' + state + (flags[i] ? ', flagged' : ''));
-    if (i === idx) d.setAttribute('aria-current','step');
     d.textContent = String(i + 1);
     d.title = `${it.chTitle} — #${it.q.number}`;
     d.addEventListener('click', () => { idx = i; render(); });
     dots.appendChild(d);
+    updateDot(i);
   });
 }
+
+// Keep one Tab stop even in a full-book session. Browsing does not change the answer.
+dots.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.altKey || e.metaKey || !e.target.matches('.dot')) return;
+  const i = Number(e.target.textContent) - 1;
+  const target = { ArrowLeft:i-1, ArrowRight:i+1, Home:0, End:items.length-1 }[e.key];
+  if (!Number.isInteger(target)) return;
+  e.preventDefault();
+  e.stopPropagation();
+  const next = dots.children[target];
+  next?.focus();
+});
+dots.addEventListener('focusin', e => {
+  if (!e.target.matches('.dot')) return;
+  dots.children[idx].tabIndex = -1;
+  e.target.tabIndex = 0;
+});
+dots.addEventListener('focusout', e => {
+  if (!e.target.matches('.dot')) return;
+  e.target.tabIndex = -1;
+  dots.children[idx].tabIndex = 0;
+});
 
 let renderedIndex;
 function render() {

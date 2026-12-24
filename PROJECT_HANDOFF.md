@@ -4,6 +4,8 @@
 > project without re-deriving everything. **Update it whenever significant state changes,
 > especially when token context is nearly full** (append to "Session log" + revise the rest).
 
+See [DESIGN.md](DESIGN.md) for the Cozy Bookstore redesign, current Windows build and final verification on `design/cozy-bookstore`.
+
 ## Project overview
 
 ExamScribe: a local, static web app that lets the user pick a PDF of practice-exam questions,
@@ -213,7 +215,9 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
 - Answer shuffling defaults off. Store original keys for grading and attempts. Convert to displayed
   letters for feedback and include a mapping for source explanations. The order-dependency check
   is heuristic. Check unusual references when testing new books.
-- Shortcuts: A–E answer, arrows navigate, F flag, Shift+B bookmark, Z zoom, Enter check/advance.
+- Use answer letters, Shift+F to flag, Shift+B to bookmark, Z to zoom and Enter to check or advance.
+  Left and right navigate. In the question list they browse, Home and End move to either end
+  and Enter opens the focused question.
 - **Selection:** balanced = round-robin over shuffled per-chapter pools; unbalanced = shuffle +
   slice. Both modes use `quizItems(book)` before selection and never append bonus cards.
 - **Practice:** single click reveals immediately (correct/wrong highlight + explanation + score
@@ -374,3 +378,10 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   via tests/distribution.cjs. Browser regression included all three native-text PDF fixtures.
 - Follow up with interactive install and tray testing, a real local model and representative
   scanned books. Check OCR keys manually. Windows binary remains unsigned.
+
+### 2026-12-24 | Cozy Bookstore phases 1 through 7
+
+- Updated the shelf, setup, manager, quiz, results and history. Local covers work for custom books.
+  Keep the original Mango photos out of Git. Follow the illustration notes in DESIGN.md.
+- Rebuilt the unsigned portable executable and verified its assets and offline study flow in Edge.
+  See Phase 7 in DESIGN.md for the checks and remaining test gaps. Main has not been merged.

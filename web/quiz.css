@@ -47,10 +47,12 @@ main:has(#quizArea:not([hidden])) { max-width:1120px; width:92%; padding:32px 0 
 #completion { color:var(--muted); margin:10px 0 }
 .bar-outer { height:7px; background:var(--border); border-radius:4px; overflow:hidden }
 #qBar { height:100%; background:var(--signal) }
-.dots { position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(38px,1fr));
+.dots { position:relative; display:grid; grid-template-columns:repeat(auto-fit,minmax(46px,1fr));
   gap:8px; margin:16px -5px; padding:5px; max-height:min(38vh,380px); overflow:auto }
 .dot { position:relative; color:var(--muted); background:var(--panel); font-size:1rem; font-weight:600;
   height:37px; max-width:56px; cursor:pointer; border:1px solid var(--border); border-radius:6px; padding:0 }
+.dot.answered:not(.correct,.wrong) { text-decoration:underline; text-underline-offset:3px }
+.dot:nth-child(n+1000) { font-size:.86rem }
 .dot:hover { border-color:var(--accent) }
 .dot.current { outline-offset:1px }
 .dot:focus-visible { outline:3px solid var(--rust) }

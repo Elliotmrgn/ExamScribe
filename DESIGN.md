@@ -72,7 +72,7 @@ components:
 
 ## Handoff | 2026-12-24
 
-Phases 1 through 6 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
+Phases 1 through 7 are in place on `design/cozy-bookstore`. Main was the starting point at `655c7dd`. The original workspace had read-only Git metadata. It can still show these edits on local main. Compare with the remote design branch before continuing or committing locally.
 
 **Goal** A student cramming for an exam should be able to resume a session or find PDF import within ten seconds. Use the first, light bookstore mockup. Keep the reading area quiet and reserve illustrations for breaks between tasks.
 
@@ -84,13 +84,13 @@ Phases 1 through 6 are in place on `design/cozy-bookstore`. Main was the startin
 
 ![Mango sleeping on vintage books beside a mug and pothos](web/art/mango.png)
 
-### Verification and open issues
+### Phase 1 verification at the time
 
 - `python desktop/build.py --check` and `git diff --check` passed. Headless Edge loaded all three font faces and decoded the PNG locally. Static page shells showed no horizontal overflow at 504 and 1250 CSS pixels.
 - Node and Playwright were unavailable. Still test populated banks, keyboard focus, 375px screens, offline reload and the rebuilt Windows executable. Existing binaries have not been refreshed. Check the roughly 3 MB PNG cost before adding more poses.
 ### Approved illustration direction | Cozy Ink
 
-Use Mango in `web/art/mango.png` as the model for all future poses and spot art. Use rounded pine outlines, white space, pale apricot markings, sage, terracotta and small golden accents. Use light print dots in shadow areas only. Avoid dense fur rendering. Keep active quiz pages quiet. Future poses are pending.
+Use Mango in `web/art/mango.png` as the model for all future poses and spot art. Use rounded pine outlines, white space, pale apricot markings, sage, terracotta and small golden accents. Use light print dots in shadow areas only. Avoid dense fur rendering. Keep active quiz pages quiet. The results page now uses reading and celebration poses.
 
 The shelf uses original inline SVGs in `web/js/covers.js`. The saved bank ID picks one of six paper colors. Title keywords can select network, key or cloud art. Other titles deterministically select a sprout, mug, landscape, moon or open book. This works entirely locally and does not require a catalog, ISBN or inference. Designs can repeat. Keep titles as text nodes, with up to three lines on the cover and the full name beneath. A renamed title or a new bank ID may change the design.
 
@@ -143,7 +143,19 @@ Edge smoke checks at 1150 and 510 pixels covered five synthetic books, reversed 
 - web/js/review.js and web/review.css are shared by the quiz and dashboard. The immediate review starts with misses when available. The history view starts with all questions. Both distinguish skipped, unchecked and incorrect answers, include full prompts and explanations, and show exhibits when present.
 - While the session is available, translate original choice keys to the displayed letters and include a mapping for book explanations. History uses original keys and the recorded question revision. Older summaries do not gain invented attempts. A missing question keeps its saved answer keys.
 - Edge checks with temporary profiles covered 80% and perfect scores, chapter percentages, missed and skipped items, switching review filters, shuffled labels in both views, a four-question retry, missing questions, revisions, legacy summaries and the 390px layout. Added Playwright assertions to tests/browser.cjs. The full suite has not run here.
-- Phase 7 is responsive and accessibility polish, broader regression testing, offline verification and the portable Windows rebuild. Recheck large banks and long explanations. The local checkout still reports main because Git metadata is read-only. Continue from the published design branch.
+
+### Phase 7 | Final polish and Windows build
+
+- Use one Tab stop for the question list. Left and right browse, Home and End reach the boundaries, and Enter jumps. The current question keeps its place until activation. The list reuses its buttons and updates the previous and current questions. Answered test questions have an underline. Practice retains symbols for correct and incorrect answers.
+- Shelf actions are grouped by book title. Counts use singular and plural forms. The manager shares the open-book mark, wraps long names and marks the selected row with a bar and heavier text.
+- Rebuild with `python desktop/build.py` and verify with `python desktop/build.py --check`. The unsigned local output is `bins/ExamScribe.exe`. The executable stays out of Git. Exit an older tray instance before opening the new build. Keep the same browser profile and normal launcher address to retain access to local study data.
+
+#### Final checks
+
+- The build check and whitespace check passed. All 51 web files served by the executable on a temporary port matched the workspace. In an isolated Edge profile, a loopback proxy stopped serving assets after the executable exited. The app reloaded from its service worker with its fonts and Mango, then ran OCR, Practice, save, resume and question management offline.
+- A synthetic two-page scan triggered the OCR suggestion, canceled cleanly and imported on retry with answer keys A, B and C. A mock local tutor returned a long unbroken explanation. No horizontal page overflow appeared at 320, 375, 390, 760, 768, 900 or 1280 CSS pixels across the empty and populated shelf, cover editor, weighted setup, Practice and manager.
+- Three local text PDFs produced 1,172, 959 and 993 playable questions. A synthetic 1,200-question session exercised keyboard browsing, jumping to the last question and answering with the original buttons intact. Practice and Test results, mobile results, and timed expiry with a simulated clock passed. Adaptive and analytics assertions ran in Edge with a browser assertion shim.
+- Node and Playwright were unavailable here. Run the full suites in the project handoff on a machine with those dependencies. New assertions in `tests/browser.cjs` cover keyboard navigation. Physical devices, screen readers, interactive installation and tray behavior, real Ollama inference and representative scanned books still need hands-on checks. Time a first-time student's path to import or resume against the ten-second goal before claiming it.
 
 ## Color and type
 
