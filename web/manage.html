@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage questions — ExamScribe</title>
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="dashboard.css">
+<link rel="stylesheet" href="manage.css">
+</head>
+<body>
+<header><nav>
+  <a class="brand" href="index.html"><svg width="32" height="32" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9l3 3 3-3h9v22h-9l-3 2-3-2H4zM16 8v21M8 12h5m-5 6h5m6-3 2 2 4-5"/></svg>ExamScribe</a>
+  <a href="index.html">Dashboard</a>
+  <a href="index.html#settings">Quiz setup</a>
+</nav></header>
+<main>
+  <h1 id="title">Manage questions</h1>
+  <p class="muted" id="subtitle">Opening question bank…</p>
+  <div id="layout" hidden>
+    <section id="browser" aria-label="Browse questions">
+      <label>Search questions
+        <input id="search" type="search" placeholder="Text, choice, note or #number">
+      </label>
+      <label>Chapter<select id="chapter"><option value="">All chapters</option></select></label>
+      <label>Show
+        <select id="filter">
+          <option value="playable">Playable questions</option>
+          <option value="review">Needs review</option>
+          <option value="missing">Missing answer key</option>
+          <option value="excluded">Excluded</option>
+          <option value="edited">Corrected</option>
+          <option value="notes">With notes</option>
+          <option value="bookmarks">Bookmarked</option>
+          <option value="unseen">Unseen</option>
+          <option value="correct">Last answer correct</option>
+          <option value="incorrect">Last answer incorrect</option>
+        </select>
+      </label>
+      <label id="groupLabel" hidden>Collection<select id="group"></select></label>
+      <div class="heading"><span id="count" aria-live="polite"></span><button class="link" id="clear">Clear filters</button></div>
+      <div id="rows"></div>
+    </section>
+    <section id="reader">
+      <p id="message" role="status"></p>
+      <p id="empty" class="muted" hidden>No matching questions. Try another filter.</p>
+      <form id="question" hidden>
+        <div class="heading">
+          <h2 id="heading"></h2>
+          <button type="button" id="edit" class="btn">Edit question</button>
+        </div>
+        <p id="location" class="muted"></p>
+        <p id="issues" hidden></p>
+        <label class="check" id="reviewedRow" hidden><input id="reviewed" type="checkbox"> Mark exhibit or numbering warning as reviewed</label>
+        <div id="preview">
+          <p id="prompt"></p>
+          <div id="answers"></div>
+          <h3>Explanation</h3>
+          <p id="explanation"></p>
+        </div>
+        <div id="editor" hidden>
+          <label>Chapter<select id="move"></select></label>
+          <label>Question<textarea id="text" rows="4"></textarea></label>
+          <h3>Choices</h3>
+          <p class="hint">Check every correct answer. Choice letters follow the displayed order.</p>
+          <div id="choices"></div>
+          <button type="button" class="link" id="add">Add choice</button>
+          <label>Explanation<textarea id="explain" rows="4"></textarea></label>
+          <label>Replace exhibit<input type="file" id="image" accept="image/png,image/jpeg"></label>
+          <label class="check"><input type="checkbox" id="removeImage"> Remove exhibit</label>
+        </div>
+        <img id="exhibit" alt="Question exhibit" hidden>
+        <p id="attempts" class="hint"></p>
+        <div class="personal">
+          <label>My notes<textarea id="notes" rows="3" placeholder="Shown after answering in Practice mode"></textarea></label>
+          <h3>Collections</h3>
+          <div id="membership"></div>
+          <input id="newGroup" aria-label="New collection name" placeholder="New collection name" maxlength="80">
+          <label class="check"><input id="exclude" type="checkbox"> Exclude from new quizzes</label>
+        </div>
+        <div class="controls">
+          <button type="submit" id="save" class="btn primary">Save changes</button>
+          <button type="button" id="cancel" class="btn">Discard changes</button>
+          <button type="button" class="link" id="reset" hidden>Restore original</button>
+          <span id="error" role="alert"></span>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+<script type="module" src="js/manage.js"></script>
+</body>
+</html>

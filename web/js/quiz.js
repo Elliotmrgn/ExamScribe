@@ -1,3 +1,4 @@
+import { bankItems } from './questions.js';
 import { quizItems, correctKeys, isCorrect, isGradable, buildAttempts } from './grading.js';
 import { getBank, getStudy, saveStudy, listResults } from './store.js';
 
@@ -59,9 +60,10 @@ if (params.has('session') && !draft) die('This quiz is no longer active.');
 const session = draft?.session ?? crypto.randomUUID();
 const bookmarks = new Set(study.bookmarks);
 const chapters = params.getAll('chapter');
-const all = quizItems(book);
+const all = draft ? bankItems(book,new Map(draft.items.map(i=>[i.id,i.revision ?? 0]))) : quizItems(book);
+const collection = params.get('collection');
 const byId = new Map(all.map(it => [it.q.id, it]));
-let gradable = all.filter(it => (!chapters.length || chapters.includes(String(it.chKey))) &&
+let gradable = all.filter(it => (!collection || it.source.collections?.includes(collection)) && (!chapters.length || chapters.includes(String(it.chKey))) &&
   (params.get('bookmarks') !== '1' || bookmarks.has(it.q.id)));
 if (params.has('retry') && !draft) {
   const result = (await listResults(bankId)).find(r => String(r.id) === params.get('retry'));
@@ -128,7 +130,7 @@ function persist(result = null) {
   const state = { id:bankId, bookmarks:[...bookmarks], draft:result ? null : {
     session, mode, settings, deadline, index:idx,
     items:items.map((it,i) => ({
-      id:it.q.id, order:orders[i], answers:[...answers[i]], revealed:revealed[i], flag:flags[i],
+      id:it.q.id, revision:it.revision, order:orders[i], answers:[...answers[i]], revealed:revealed[i], flag:flags[i],
     })),
   }};
   pending = pending.catch(() => {}).then(async () => {
@@ -268,6 +270,7 @@ function showFeedback(it) {
     <div class="verdict">${ok ? '✓ Correct!' : `✗ Incorrect — answer: ${escapeHtml(displayKeys(idx, correctKeys(it)))}`}</div>
     <div class="explain-label">Your answer: ${escapeHtml(your)}</div>
     ${sourceNote(idx)}
+    ${it.source.notes ? `<div class="explain-label">My notes</div><div class="explain">${escapeHtml(it.source.notes)}</div>` : ''}
     ${it.q.explanation ? `<div class="explain-label">Explanation</div><div class="explain">${escapeHtml(it.q.explanation)}</div>` : ''}`;
 }
 

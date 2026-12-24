@@ -1,5 +1,6 @@
+import { bankItems, collectionNames } from './questions.js';
 import { renderDashboard } from './dashboard.js';
-import { quizItems, quizSummary } from './grading.js';
+import { quizItems, isGradable, quizSummary } from './grading.js';
 import { getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
 const bankList = document.getElementById('bankList');
@@ -43,7 +44,8 @@ function updateCount() {
   const total = $('chapters').childElementCount;
   $('allChapters').checked = selected.size === total;
   $('allChapters').indeterminate = selected.size > 0 && selected.size < total;
-  const n = available.filter(it => selected.has(String(it.chKey)) &&
+  const collection = $('collection').value;
+  const n = available.filter(it => (!collection || it.source.collections?.includes(collection)) && selected.has(String(it.chKey)) &&
     (!$('onlyBookmarks').checked || bookmarks.has(it.q.id))).length;
   slider.disabled = startBtn.disabled = !n;
   slider.max = Math.max(1, n);
@@ -65,6 +67,9 @@ async function selectBank(id, book) {
   const study = await getStudy(id);
   if (id !== selectedBankId) return;
   available = quizItems(book);
+  const names = collectionNames(available);
+  $('collection').replaceChildren(new Option('All questions',''), ...names.map(name=>new Option(name,name)));
+  $('collectionField').hidden = !names.length;
   bookmarks = new Set(study.bookmarks);
   $('onlyBookmarks').checked = false;
   $('bookmarkCount').textContent = '(' + available.filter(it => bookmarks.has(it.q.id)).length + ')';
@@ -111,7 +116,7 @@ async function refreshBanks() {
   library = banks;
   results = history;
   const preferred = selectedBankId || localStorage.getItem('examscribe.currentBank');
-  const current = banks.find(b => b.id === preferred && b.questions) || banks.find(b => b.questions);
+  const current = banks.find(b => b.id === preferred) || banks[0];
   if (current) await selectBank(current.id,current.book);
   else {
     localStorage.removeItem('examscribe.currentBank');
@@ -135,10 +140,22 @@ async function refreshBanks() {
         <button class="remove" title="Remove">Remove</button>
       </div>`;
     item.querySelector('.body').setAttribute('aria-pressed', bank.id === selectedBankId);
+    const issues = bankItems(bank.book).filter(it => it.issues.length && !it.source.excluded).length;
+    const manage = document.createElement('a');
+    manage.href = 'manage.html?' + new URLSearchParams({bank:bank.id});
+    manage.textContent = 'Manage';
+    item.querySelector('.actions').prepend(manage);
+    if (issues) {
+      const review = document.createElement('a');
+      review.href = manage.href + '&review=1';
+      review.className = 'reviewLink';
+      review.textContent = 'Review ' + issues + (issues === 1 ? ' issue' : ' issues');
+      item.querySelector('.actions').append(review);
+    }
     item.querySelector('.name').textContent = bank.fileName || bank.title || bank.id;
     item.addEventListener('click', e => {
       if (e.target.closest('.actions')) return;
-      if (!bank.questions) { showError('This bank has no playable questions.'); return; }
+
       for (const b of bankList.children) {
         b.classList.toggle('selected', b === item);
         b.querySelector('.body').setAttribute('aria-pressed', b === item);
@@ -217,6 +234,7 @@ async function handlePdf(file) {
     setProgress(1, `Done — ${summary.questions} questions from ${summary.chapters} chapters.`);
     selectedBankId = id;
     await refreshBanks();
+    if (selectedBook.editToken) setProgress(1,'This bank already has edits. Your saved version was kept.');
     setTimeout(() => { progress.style.display = 'none'; }, 2500);
   } catch (err) {
     console.error(err);
@@ -248,6 +266,7 @@ startBtn.addEventListener('click', () => {
   const qs = new URLSearchParams({
     minutes: selectedMode === 'test' ? $('minutes').value : '0',
     mix: $('mixAnswers').checked ? '1' : '0',
+    collection: $('collection').value,
     bookmarks: $('onlyBookmarks').checked ? '1' : '0',
     bank: selectedBankId,
     mode: selectedMode,
@@ -266,10 +285,11 @@ function refreshDashboard() {
   renderDashboard(available, results, selectedBankId, name.replace(/\.pdf$/i,''),
     id => {
       const bank = library.find(b => b.id === id);
-      return bank ? quizItems(bank.book) : [];
+      return bank ? bankItems(bank.book).map(it => ({...it, playable:!it.source.excluded && isGradable(it)})) : [];
     },
     key => {
       $('modePractice').click();
+      $('collection').value = '';
       $('onlyBookmarks').checked = false;
       for (const box of $('chapters').querySelectorAll('input')) box.checked = box.value === String(key);
       updateCount();

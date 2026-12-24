@@ -1,3 +1,5 @@
+import { atRevision } from './questions.js';
+
 // IDs are scoped to a bank. Repeated printed numbers occur in real PDFs.
 export function assignQuestionIds(book) {
   const used = new Set();
@@ -22,7 +24,9 @@ const count = value => Number.isSafeInteger(value) && value >= 0;
 export function validateBook(book) {
   requireValid(book?.source && typeof book.source === 'object' &&
     (book.version ?? 1) === 1 && Array.isArray(book.chapters) && book.chapters.length);
+  requireValid(book.editToken == null || nonempty(book.editToken));
   const ids = new Set();
+  const chapters = new Set(book.chapters.map(c => String(c.number)));
   let total = 0, answered = 0;
   for (const chapter of book.chapters) {
     requireValid(chapter?.number != null && Array.isArray(chapter.questions));
@@ -31,6 +35,22 @@ export function validateBook(book) {
         Array.isArray(q.choices) && q.choices.every(c => nonempty(c?.key) && typeof c.text === 'string') &&
         (q.answer == null || typeof q.answer === 'string') &&
         (!q.image || /^data:image\/(jpeg|png);base64,/.test(q.image)));
+      requireValid((q.notes == null || typeof q.notes === 'string') &&
+        (q.reviewed == null || typeof q.reviewed === 'boolean') &&
+        (q.excluded == null || typeof q.excluded === 'boolean') &&
+        (q.collections == null || (Array.isArray(q.collections) && q.collections.every(nonempty))));
+      const revisions = q.revisions ?? [];
+      requireValid(Array.isArray(revisions) && count(q.active ?? 0) && (q.active ?? 0) <= revisions.length);
+      for (const edit of revisions) {
+        requireValid(nonempty(edit?.text) && Array.isArray(edit.choices) && edit.choices.length >= 2 &&
+          edit.choices.every(c => nonempty(c?.key) && nonempty(c.text)) &&
+          new Set(edit.choices.map(c => c.key)).size === edit.choices.length &&
+          nonempty(edit.answer) && edit.answer.split(',').every(k => edit.choices.some(c => c.key === k.trim())) &&
+          typeof edit.explanation === 'string' && typeof edit.multiAnswer === 'boolean' &&
+          chapters.has(String(edit.chapterKey)) &&
+          (edit.image == null || /^data:image\/(jpeg|png);base64,/.test(edit.image)) &&
+          Object.keys(edit).every(k => ['text','choices','answer','multiAnswer','explanation','chapterKey','image'].includes(k)));
+      }
       if (q.id != null) {
         requireValid(nonempty(q.id) && !ids.has(q.id));
         ids.add(q.id);
@@ -71,7 +91,8 @@ export function validateSnapshot(data) {
         typeof i.flag === 'boolean' && typeof i.revealed === 'boolean'));
     requireValid(new Set(d.items.map(i => i.id)).size === d.items.length);
     for (const item of d.items) {
-      const q = questions.get(item.id);
+      requireValid(count(item.revision ?? 0));
+      const q = atRevision(questions.get(item.id),item.revision);
       requireValid(q?.answer && q.choices.length && item.order.length === q.choices.length &&
         q.choices.every(c => item.order.includes(c.key)) &&
         item.answers.every(key => item.order.includes(key)) &&
@@ -86,7 +107,7 @@ export function validateSnapshot(data) {
     results.add(r.id);
     if (r.attempts !== undefined) {
       requireValid(Array.isArray(r.attempts) && r.attempts.length === r.total &&
-        r.attempts.every(a => nonempty(a?.questionId) && typeof a.correct === 'boolean' &&
+        r.attempts.every(a => nonempty(a?.questionId) && count(a.revision ?? 0) && typeof a.correct === 'boolean' &&
           Array.isArray(a.selected) && a.selected.every(nonempty) &&
           Array.isArray(a.expected) && a.expected.every(nonempty) &&
           ['answered','skipped','unchecked'].includes(a.status)));

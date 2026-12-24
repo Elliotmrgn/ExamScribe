@@ -1,3 +1,5 @@
+import { bankItems } from './questions.js';
+
 export function correctKeys(it) {
   return new Set(String(it.q.answer).split(',').map(s => s.trim()).filter(Boolean));
 }
@@ -14,14 +16,7 @@ export function isGradable(it) { return !!it.q.answer && it.q.choices && it.q.ch
 
 // Keep the complete source book for export. Only playable items reach the UI.
 export function quizItems(book) {
-  const items = [];
-  for (const chapter of book.chapters) {
-    for (const q of chapter.questions) {
-      const item = { q, chKey: chapter.number, chTitle: chapter.title };
-      if (isGradable(item)) items.push(item);
-    }
-  }
-  return items;
+  return bankItems(book).filter(it => !it.source.excluded && isGradable(it));
 }
 
 export function quizSummary(book) {
@@ -37,6 +32,7 @@ export function buildAttempts(items, answers, revealed) {
     const chosen = answers[i];
     attempts.push({
       questionId: item.q.id,
+      revision: item.revision ?? 0,
       chapter: item.chKey,
       selected: [...chosen],
       expected: [...correctKeys(item)],

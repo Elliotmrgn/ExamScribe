@@ -1,3 +1,4 @@
+import { atRevision } from './questions.js';
 import { analyze, percent } from './analytics.js';
 
 function el(tag, text, cls) {
@@ -82,7 +83,8 @@ function detail(result, questions) {
   if (result.correct < result.total) body.append(missed);
   result.attempts.forEach((a,i) => {
     const item = questions.get(a.questionId);
-    const q = item?.q;
+    const q = item && (!a.revision || item.source.revisions?.[a.revision-1])
+      ? atRevision(item.source,a.revision) : null;
     const entry = el('article',null,a.correct ? 'right' : 'wrong');
     const state = a.status === 'skipped' ? 'Skipped' : a.status === 'unchecked' ? 'Unchecked' : a.correct ? 'Correct' : 'Incorrect';
     entry.append(el('strong',(i+1) + '. ' + state),el('p',q?.text ?? 'Question ' + a.questionId + ' is unavailable.'));
@@ -164,7 +166,7 @@ export function renderDashboard(items, results, selectedId, bankName, resolveIte
           if (!row.open || row.children.length > 1) return;
           const source = resolveItems(r.bankId);
           const questions = new Map(source.map(it=>[it.q.id,it]));
-          if (r.attempts?.some(a=>!a.correct && questions.has(a.questionId))) {
+          if (r.attempts?.some(a=>!a.correct && questions.get(a.questionId)?.playable)) {
             const retry = el('button','Retry misses','btn');
             retry.onclick = () => { location.href = 'quiz.html?' + new URLSearchParams({bank:r.bankId,retry:r.id}); };
             row.append(retry);

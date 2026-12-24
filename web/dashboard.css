@@ -148,3 +148,10 @@ main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
 @media(prefers-reduced-motion:no-preference) {
   .track:before { transition:transform .16s ease-out }
 }
+
+.actions { flex-wrap:wrap; row-gap:6px }
+.actions a { color:var(--accent); font-weight:600 }
+.actions .reviewLink { color:var(--warn) }
+.actions a:hover { text-decoration:underline }
+#collectionField { display:grid; gap:4px; margin-bottom:12px }
+#collection { min-width:0; width:100% }

@@ -34,8 +34,8 @@ contains three Sybex practice-test books:
 2. **Quiz experience (implemented 2026-12-23)** — chapter selection, timed exams, flags, bookmarks, answer shuffling,
    resume, retry misses, keyboard shortcuts and exhibit zoom.
 3. **Dashboard and statistics (implemented 2026-12-23)** — home redesign, trends, chapter mastery, coverage and history.
-4. **Bank management (next)** — question browser, editor, import review and corrections, notes and collections.
-5. **Adaptive learning** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
+4. **Bank management (implemented 2026-12-23)** — question browser, editor, import review and corrections, notes and collections.
+5. **Adaptive learning (next)** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
 6. **Distribution and advanced features** — offline installation, desktop packaging, OCR and optional AI.
 
 ## Architecture / files
@@ -44,6 +44,8 @@ contains three Sybex practice-test books:
 |---|---|
 | `web/index.html`, `web/js/index.js` | Home page: bank list (select/delete/export), PDF scrape with progress, mode/count/shuffle/balance settings, Start → quiz.html, selected-bank dashboard. |
 | `web/quiz.html`, `web/js/quiz.js` | Quiz runner: Test + Practice modes, dot navigator, per-chapter results, miss review, saves results. **Complete.** |
+| `web/manage.html`, `web/manage.css`, `web/js/manage.js` | Per-bank search and review, editor, notes and named collections. |
+| `web/js/questions.js` | Source and revision lookup, collection names, extraction warnings. |
 | `web/js/analytics.js` | Pure score, unique coverage, first answer, all answers and latest-answer chapter metrics. |
 | `web/js/dashboard.js` | Interactive score series, chapter practice actions, filterable history with per-question review. |
 | `web/paper.css`, `web/dashboard.css` | Shared paper palette and responsive dashboard styles. |
@@ -99,7 +101,7 @@ browser contexts. Override the default URL with `EXAMSCRIBE_URL` ending in `/web
   ONLY when the number continues `lastAnsNum + 1` (a cross-page carry object `carry` threads the
   running number through `parsePageLines`), with ≥40 chars of text. These questions get
   `answer = null` + explanation kept; stats count them in `noLetter`. Keep these in storage and
-  backups only. Both quiz modes and bank totals exclude them.
+  backups and review filters. Both quiz modes and playable bank totals exclude them until corrected.
 - **Answer matching passes:** (1) same chapter label + number via `byLabel` Map; (2) positional
   alignment **only when** `qGroups.length === aBlocks.length`; (3) single answer region → plain
   number. **Deliberately NO global number fallback** (would pair ch2 Qs with ch1 answers).
@@ -139,7 +141,7 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
 - IndexedDB v3 adds `study` keyed by bank ID. Each row contains bookmarks and one nullable
   draft. Saving a result clears its draft atomically. Bank deletion removes study state.
   Full backup v2 includes all three stores. V1 backups restore with empty study state.
-  Single-bank exports include the original book only.
+  Single-bank exports include source and edits, without results, bookmarks or drafts.
 
 ## Phase 3 analytics
 
@@ -151,11 +153,30 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   and chapter mastery only use submitted attempts matching current playable question IDs.
   Repeated answers affect accuracy. Mastery uses each question's latest submitted answer.
 - History filters by selected/all banks and mode, ten results per page. Saved choice keys
-  refer to the original order. Review joins current question text by ID. Deleted banks retain
-  their result summaries and answer keys. When building the Phase 4 editor, consider how
-  changed prompts or answer keys should be represented in historical reviews.
+  refer to the original order. Review joins question text by ID and saved revision. Deleted banks retain
+  their result summaries and answer keys.
 - User preference: light paper-like workspace with selected-bank progress and quiz setup
   side by side on desktop. On mobile, top navigation jumps to setup or history.
+
+## Phase 4 bank management
+
+- Open Manage from a bank row or Review to see extraction issues. `manage.html?bank=…&review=1`
+  opens the review filter. The Missing answer key filter isolates unkeyed questions from
+  advisory checks for missing exhibits, repeated numbers and other extraction issues.
+- The original question fields remain unchanged. Optional `revisions[]` are append-only.
+  `active` selects a 1-based correction. Revision 0 or absent means original. Do not compact
+  revisions without migrating references. Draft items and attempts pin a revision. Scores stay
+  as graded. Dashboard coverage groups by stable ID and uses the current chapter assignment.
+- `notes`, `collections[]`, `excluded` and advisory `reviewed` live on the source record.
+  Collections are bank-local and derived from memberships. Only playable members appear
+  in quiz setup. Setup intersects collection, chapter and bookmark filters.
+- No DB upgrade. `updateBank` validates the book, checks an edit token in a read/write
+  transaction and preserves the original import timestamp. Same-ID imports keep an edited
+  bank. Single-bank exports include notes and all revisions. Full backups also retain results
+  and drafts. Older app builds do not interpret these optional revision fields.
+- The browser reads the entire bank and writes a complete copy on save. Large replacement
+  images or many revisions increase local storage and backup size. Review flags are
+  heuristics, not proof that the answer key is correct.
 
 ## Quiz design (web/js/quiz.js)
 
@@ -186,7 +207,7 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
    Keep raw chapters, IDs and extraction stats intact for backups and future corrections.
 3. Exhibit extraction is heuristic. The first three CCNA diagrams were spot-checked.
    Existing saved images require re-scraping to pick up crop corrections.
-4. CCNA retains 9 noLetter and 1 unmatched. Plan manual corrections in Phase 4.
+4. CCNA retains 9 noLetter and 1 unmatched. Use Manage → Missing answer key for manual corrections.
 
 ## Dead ends / do not repeat
 
@@ -284,3 +305,14 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   regression suite passed, including bank switching, reload, filters, review, both quiz modes,
   restore and all three PDF imports. Reviewed desktop and mobile captures with synthetic data.
   Use CAPTURE_UI=1 with the browser tests to save optional screenshots under tools/.
+
+- Phase 3 committed as 49ece21. Phase 4 started. Use a separate review filter for
+  extraction gaps. Preserve raw question fields and identify edits by revision for
+  historical review and draft resumption.
+
+- 2026-12-23: Phase 4 complete. Added a searchable question browser, import review links,
+  reversible corrections, notes, exclusions, custom collections and quiz filtering. Matched
+  the paper design and inspected desktop and mobile captures. Edge regression suite passed
+  including moved chapters, replacement exhibit, corrected key, collection quiz, reverting
+  edits, restoring an in-progress quiz and historical review. All three PDFs imported.
+  CCNA verified with 1,172 playable and 10 missing keys. Phase 5 next.

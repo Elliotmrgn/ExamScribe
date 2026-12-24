@@ -107,6 +107,10 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
 - **Question labels** group chapter, page and question numbers above the prompt.
 - **Mastery bars** accompany numeric percentages. Keep the text visible when space is limited.
 
+- **Question manager** keeps filters and search results beside the reading pane on desktop.
+  On small screens the results list sits above the selected question. The active result
+  uses the same blue tint as the selected bank. Review warnings use amber text on pale paper.
+
 ## Do's and Don'ts
 
 ### Do:

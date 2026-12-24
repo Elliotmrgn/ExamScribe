@@ -235,6 +235,92 @@ async function dashboard(browser) {
   console.log('Dashboard, history filters, review and chapter practice passed');
 }
 
+async function management(browser) {
+  const p = await pageFor(browser);
+  const q = {number:1,page:14,text:'Which control verifies identity?',answer:'B',
+    choices:[{key:'A',text:'Authorization'},{key:'B',text:'Authentication'}],
+    explanation:'Authentication verifies a claimed identity.'};
+  const book = {source:{fileName:'Security practice tests.pdf'},stats:{questions:3,answered:2,chapters:2},
+    chapters:[{number:1,title:'Access control',questions:[q,{...q,number:2,text:'Which control determines permissions?',answer:null,explanation:'Permissions apply after authentication.'}]},
+      {number:2,title:'Incident response',questions:[{...q,text:'Which phase comes first?',choices:[{key:'A',text:'Recovery'},{key:'B',text:'Preparation'}],explanation:'Prepare for incidents in advance.'}]}]};
+  const upload = {name:'study.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(book))};
+  await p.goto(base);
+  await p.setInputFiles('#importInput',upload);
+  await p.click('.actions a:first-child');
+  await p.waitForSelector('#prompt');
+  assert.equal(await p.locator('#rows button').count(),2);
+  if (process.env.CAPTURE_UI) await p.screenshot({path:'tools/manage.png'});
+  await p.fill('#search','Recovery');
+  assert.equal(await p.locator('#rows button').count(),1);
+  await p.click('#clear');
+  await p.selectOption('#filter','review');
+  assert.equal(await p.locator('#rows button').count(),1);
+  await p.click('#edit');
+  await p.selectOption('#move','2');
+  await p.setInputFiles('#image',{name:'figure.png',mimeType:'image/png',buffer:Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64')});
+  await p.fill('#text','Which process determines permissions?');
+  await p.click('#save');
+  await p.getByText('Select at least one correct answer.').waitFor();
+  await p.locator('#choices input').first().check();
+  await p.fill('#notes','Remember the order of operations.');
+  await p.fill('#newGroup','Weekend review');
+  if (process.env.CAPTURE_UI) {
+    await p.setViewportSize({width:390,height:844});
+    await p.screenshot({path:'tools/edit.png',fullPage:true});
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),390);
+    await p.setViewportSize({width:1280,height:800});
+  }
+  await p.click('#save');
+  await p.getByText('Saved question 2.').waitFor();
+  await p.click('#clear');
+  await p.fill('#search','order of operations');
+  assert.match(await p.textContent('#location'), /Incident response/);
+  assert.equal(await p.isVisible('#exhibit'),true);
+  assert.equal(await p.locator('#rows button').count(),1);
+  await p.click('a[href="index.html"]');
+  await p.selectOption('#collection','Weekend review');
+  assert.equal(await p.textContent('#lengthBadge'),'1');
+  await p.click('#startBtn');
+  await p.click('[data-key="A"]');
+  assert.match(await p.textContent('#feedback'),/order of operations/);
+  await p.click('#leave');
+  await p.click('.actions a:first-child');
+  await p.selectOption('#filter','edited');
+  p.once('dialog',d=>d.accept());
+  await p.click('#reset');
+  await p.getByText('Original question restored.').waitFor();
+  await p.click('#clear');
+  await p.check('#exclude');
+  await p.click('#save');
+  await p.getByText('Saved question 1.').waitFor();
+  await p.click('a[href="index.html"]');
+  await p.waitForSelector('#resume');
+  await p.click('#backup summary');
+  const download = p.waitForEvent('download');
+  await p.click('#backupAll');
+  const path = await (await download).path();
+  const fresh = await pageFor(browser);
+  fresh.once('dialog',d=>d.accept());
+  await fresh.goto(base);
+  await fresh.setInputFiles('#restoreFile',path);
+  await fresh.click('#resume');
+  assert.equal(await fresh.textContent('#qText'),'Which process determines permissions?');
+  await fresh.click('#nextBtn');
+  await fresh.getByText('Results saved').waitFor();
+  await fresh.goto(base);
+  await fresh.click('.result summary');
+  await fresh.getByText('Which process determines permissions?').waitFor();
+  assert.equal(await fresh.locator('.review .right').count(),1);
+  await fresh.click('.reviewLink');
+  await fresh.waitForSelector('#prompt');
+  assert.equal(await fresh.textContent('#prompt'),'Which control determines permissions?');
+  assert.equal(await fresh.inputValue('#notes'),'Remember the order of operations.');
+  await fresh.selectOption('#filter','excluded');
+  assert.equal(await fresh.locator('#rows button').count(),1);
+  console.log('Management, correction, validation, search, collection, restore, exclusion and draft history passed');
+}
+
 async function samples(browser) {
   for (const [prefix, expected] of [['David',[993,993,0,0]],['Jon',[1182,1172,9,1]],['Mike',[959,959,0,0]]]) {
     const file = fs.readdirSync('Example PDFs').find(f => f.startsWith(prefix));
@@ -255,6 +341,15 @@ async function samples(browser) {
     });
     assert.deepEqual([stats.questions,stats.answered,stats.noLetter,stats.unmatched],expected);
     assert.ok((await p.textContent('#bankList .meta')).startsWith(expected[1] + ' questions'));
+    if (prefix === 'Jon') {
+      await p.click('.reviewLink');
+      await p.waitForSelector('#prompt');
+      await p.selectOption('#filter','missing');
+      assert.equal(await p.locator('#rows button').count(),10);
+      await p.selectOption('#filter','playable');
+      assert.equal(await p.locator('#rows button').count(),1172);
+      await p.goto(base);
+    }
     if (prefix === 'Mike' && process.env.CAPTURE_UI) await p.screenshot({path:'tools/long.png'});
     await p.click('#startBtn');
     await p.waitForSelector('#options .option');
@@ -280,6 +375,7 @@ async function samples(browser) {
 (async () => {
   const browser = await chromium.launch({channel:'msedge'});
   try {
+    await management(browser);
     await dashboard(browser);
     await history(browser);
     await quizExperience(browser);

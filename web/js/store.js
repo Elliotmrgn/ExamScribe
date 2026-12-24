@@ -68,21 +68,41 @@ export async function fingerprintPdf(file) {
 }
 
 export async function saveBank(book, file) {
-  if (!book.stats.answered) throw new Error('No answered questions found in this PDF.');
+  if (!book.stats.questions) throw new Error('No questions found in this PDF.');
   assignQuestionIds(book);
   const id = await fingerprintPdf(file);
   book.source.fileName = file.name;
   book.source.fileSize = file.size;
-  const record = { id, savedAt: Date.now(), book };
+  return writeBook(id,book);
+}
+
+// A repeat import must not replace local corrections. Editors use an optimistic
+// revision check so a second tab cannot silently overwrite a newer save.
+async function writeBook(id, book, editing = false) {
   const db = await openDb();
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(BANKS_STORE, 'readwrite');
-    tx.objectStore(BANKS_STORE).put(record);
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
+  const tx = db.transaction(BANKS_STORE, 'readwrite');
   db.close();
-  return id;
+  const store = tx.objectStore(BANKS_STORE);
+  const req = store.get(id);
+  return new Promise((resolve,reject) => {
+    req.onsuccess = () => {
+      const current = req.result;
+      if (editing && (!current || current.book.editToken !== book.editToken)) {
+        tx.abort();
+        return;
+      }
+      if (!editing && current?.book.editToken) return;
+      if (editing) book.editToken = crypto.randomUUID();
+      store.put({id, savedAt:editing ? current.savedAt : Date.now(), book});
+    };
+    tx.oncomplete = () => resolve(id);
+    tx.onabort = () => reject(tx.error || new Error('Bank changed elsewhere. Reload before saving.'));
+  });
+}
+
+export async function updateBank(id, book) {
+  validateBook(book);
+  return writeBook(id,book,true);
 }
 
 export async function listBanks() {
@@ -200,18 +220,10 @@ export async function importBankJson(file) {
   const bytes = new TextEncoder().encode(JSON.stringify(book));
   const hashBuf = await crypto.subtle.digest('SHA-256', bytes);
   const hash = [...new Uint8Array(hashBuf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  const db = await openDb();
   assignQuestionIds(book);
-  const record = { id: `import::${hash.slice(0, 32)}`, savedAt: Date.now(), book };
-  await new Promise((resolve, reject) => {
-    const tx = db.transaction(BANKS_STORE, 'readwrite');
-    tx.objectStore(BANKS_STORE).put(record);
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
-  return record.id;
+  return writeBook(`import::${hash.slice(0, 32)}`,book);
 }
+
 // Read or replace both stores in one transaction, including embedded attempts.
 async function snapshotTransaction(snapshot) {
   const db = await openDb();

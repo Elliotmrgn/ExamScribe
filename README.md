@@ -92,9 +92,31 @@ individual answers for coverage, accuracy or mastery.
 - Use A–E to answer, arrows to navigate, F to flag, Shift+B to bookmark and Z for exhibits.
   Enter checks or advances when a button does not have focus.
 
+### Manage questions
+
+Choose **Manage** on a bank to browse playable questions, search text, choices,
+explanations and notes, or jump to a printed number like `#42`. Narrow the list by
+chapter, collection, bookmark, last answer or unseen status.
+
+- **Review issues** opens extraction warnings. **Missing answer key** includes
+  explanation-only items, which remain out of quizzes until you supply a correct answer.
+  Warnings are heuristic. Check the source PDF before changing an answer.
+- **Edit question** lets you revise the prompt, choices, correct answers, explanation,
+  chapter and PNG or JPEG exhibit. Check multiple choices for a multi-answer question.
+  **Restore original** reverts the question while keeping notes and collection memberships.
+- **My notes** appear after you check an answer in Practice mode. To create a collection,
+  enter a name and save. Check that collection on additional questions, then select it
+  in **Quiz setup**. Collections belong to one bank and disappear when empty.
+- **Exclude from new quizzes** hides an item from future selections. Find it again
+  with the **Excluded** filter.
+
+Corrections apply to new quizzes. Saved quizzes and past results use the question version
+they started with. Re-importing the same bank ID preserves local edits. Both bank exports
+and full backups contain notes, corrections and previous versions, so share them carefully.
+
 ### Backups and history
 
-Use **Export bank** for one question bank. Under **Full backup and restore**, choose
+Use **Export** for one question bank. Under **Full backup and restore**, choose
 **Back up everything** to save all banks, bookmarks, unfinished quizzes, results and answer history to JSON.
 **Restore full backup** replaces all stored study data in the current browser after confirmation.
 Keep a backup before changing browsers, clearing site data or restoring an older file.
@@ -107,6 +129,10 @@ quizzes record each graded question and the answers selected. Each bank saves on
 ```
 web/                  The web app (current)
   index.html          Home: banks, scraping, quiz settings, progress and history
+  manage.html         Question browser, review and editing
+  manage.css          Responsive question browser styles
+  js/manage.js        Search, correction workflow, notes and collections
+  js/questions.js     Question revisions, issue checks and chapter assignment
   quiz.html           Quiz runner (Practice & Test modes)
   js/scraper.js       PDF text extraction + question/answer/chapter matching
   dashboard.css       Responsive dashboard layout
