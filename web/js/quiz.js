@@ -1,3 +1,4 @@
+import { addExplanation } from './tutor.js';
 import { focusNames, focusPool, studyPlan, weightedPool } from './adaptive.js';
 import { bankItems } from './questions.js';
 import { quizItems, correctKeys, isCorrect, isGradable, buildAttempts } from './grading.js';
@@ -292,6 +293,7 @@ function showFeedback(it) {
     ${sourceNote(idx)}
     ${it.source.notes ? `<div class="explain-label">My notes</div><div class="explain">${escapeHtml(it.source.notes)}</div>` : ''}
     ${it.q.explanation ? `<div class="explain-label">Explanation</div><div class="explain">${escapeHtml(it.q.explanation)}</div>` : ''}`;
+  addExplanation(feedback,it.q,answers[idx]);
 }
 
 function updateScoreChip() {

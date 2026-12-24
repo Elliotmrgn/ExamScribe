@@ -177,3 +177,17 @@ main:has(#welcome:not([hidden])) { max-width:660px; padding-top:9vh }
 #chapters .chapterLine small { white-space:nowrap }
 #timing .testFields input { min-width:0 }
 #suggestion > div { min-width:0 }
+
+.scanSetting { display:grid; gap:5px; font-size:.92rem; margin-top:12px }
+.scanSetting select,#model { min-width:0; max-width:100% }
+#appTools { margin-top:36px; padding-top:22px; border-top:1px solid var(--border) }
+.toolColumns { display:grid; grid-template-columns:1fr 1fr; gap:32px }
+.toolColumns > div { min-width:0 }
+.toolColumns h3 { font-size:1rem; margin:14px 0 6px }
+.toolColumns p { color:var(--muted); font-size:.93rem; max-width:62ch; margin:8px 0 14px }
+#model { flex:1 1 115px }
+@media(max-width:760px){
+  .toolColumns { grid-template-columns:1fr; gap:8px }
+  nav { flex-wrap:wrap; height:auto; padding:12px 0 }
+  .brand { width:100% }
+}

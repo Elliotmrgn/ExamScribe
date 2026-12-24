@@ -332,10 +332,15 @@ function classifyAnswerPages(perPage) {
 export async function scrapePdf(arrayBuffer, onProgress = () => {}, opts = {}) {
   const fileSize = arrayBuffer.byteLength; // The worker takes ownership of the buffer.
   const task = pdfjsLib.getDocument({ data: arrayBuffer, isEvalSupported: false });
+  let reader;
+  async function readScan(page) {
+    reader ??= await (await import('./ocr.js')).createReader();
+    return reader.read(page);
+  }
   try {
-    return await scrapeDocument(await task.promise, fileSize, onProgress, opts);
+    return await scrapeDocument(await task.promise, fileSize, onProgress, {...opts,readScan});
   } finally {
-    await task.destroy();
+    try { await reader?.close(); } finally { await task.destroy(); }
   }
 }
 
@@ -349,10 +354,18 @@ async function scrapeDocument(pdf, fileSize, onProgress, opts) {
   } catch { /* metadata optional */ }
 
   const perPage = [];
+  const scanned = new Map();
   const carry = { lastAnsNum: null };
   for (let p = 1; p <= n; p++) {
     const page = await pdf.getPage(p);
-    const { lines, pageHeight } = await extractPageLines(page);
+    opts.signal?.throwIfAborted();
+    let { lines, pageHeight } = await extractPageLines(page);
+    if (opts.ocr && (opts.ocr === 'all' || lines.map(l=>l.text).join('').length < 60)) {
+      onProgress({phase:'ocr',page:p,totalPages:n});
+      lines = (await opts.readScan(page)).map(line=>({...line,text:normalizeLine(line.text)}));
+      opts.signal?.throwIfAborted();
+      scanned.set(p,lines);
+    }
     perPage.push({ pageNumber: p, ...parsePageLines(lines, pageHeight, carry) });
     if (p % 15 === 0 || p === n) onProgress({ phase: 'scan', page: p, totalPages: n });
     page.cleanup();
@@ -654,6 +667,7 @@ async function scrapeDocument(pdf, fileSize, onProgress, opts) {
       fileName: '',
       fileSize,
       pages: n,
+      ocrPages: scanned.size,
       scrapedAt: new Date().toISOString(),
     },
     stats: {
@@ -697,14 +711,14 @@ async function scrapeDocument(pdf, fileSize, onProgress, opts) {
   }
 
   // Image pass: render the exhibit band for image-referencing questions.
-  await extractQuestionImages(pdf, book.chapters, onProgress);
+  await extractQuestionImages(pdf, book.chapters, onProgress, scanned, opts.signal);
 
   return book;
 }
 
 // ---------- image extraction ----------
 
-async function extractQuestionImages(pdf, chapters, onProgress) {
+async function extractQuestionImages(pdf, chapters, onProgress, scanned, signal) {
   const targets = [];
   for (const chapter of chapters) {
     for (const q of chapter.questions) {
@@ -718,9 +732,10 @@ async function extractQuestionImages(pdf, chapters, onProgress) {
   }
   let done = 0;
   for (const [pageNum, items] of byPage) {
+    signal?.throwIfAborted();
     try {
       const page = await pdf.getPage(pageNum);
-      const { lines } = await extractPageLines(page);
+      const lines = scanned.get(pageNum) ?? (await extractPageLines(page)).lines;
       const viewBottom = page.view[1];
       for (const { question } of items) {
         const band = findImageBand(question, lines);

@@ -1,3 +1,4 @@
+import { setupModel } from './tutor.js';
 import { studyPlan, focusPool, recommendation } from './adaptive.js';
 import { initProfiles, showWeights, previewWeights, testReady, testChapters } from './profiles.js';
 import { bankItems, collectionNames } from './questions.js';
@@ -286,32 +287,55 @@ function showError(msg) {
   errorMsg.style.display = 'block';
 }
 
+setupModel();
+$('ocr').onchange = () => { $('ocrHint').hidden = !$('ocr').value; };
+let scanning;
+$('stopScan').onclick = () => {
+  scanning?.abort();
+  progressLabel.textContent = 'Stopping after this page…';
+};
+
 async function handlePdf(file) {
+  if (scanning) return;
+  errorMsg.textContent = '';
   errorMsg.style.display = 'none';
   if (!/\.pdf$/i.test(file.name)) { showError('Please choose a PDF file.'); return; }
+  scanning = new AbortController();
+  const options = {ocr:$('ocr').value,signal:scanning.signal};
+  $('stopScan').hidden = false;
+  $('ocr').disabled = $('browseBtn').disabled = true;
   setProgress(0.02, `Reading ${file.name}…`);
   try {
     const { scrapePdf } = await import("./scraper.js");
     const buffer = await file.arrayBuffer();
     const book = await scrapePdf(buffer, ({ phase, page, totalPages, pages }) => {
-      if (phase === 'scan') {
+      if (phase === 'ocr') {
+        setProgress(0.05 + 0.75 * (page - 1) / totalPages, `Recognizing page ${page} of ${totalPages}…`);
+      } else if (phase === 'scan') {
         setProgress(0.05 + 0.75 * (page / totalPages), `Scanning page ${page} of ${totalPages}…`);
       } else if (phase === 'images') {
         setProgress(0.85 + 0.1 * (pages / totalPages), `Extracting exhibit images (${pages}/${totalPages} pages)…`);
       }
-    });
+    }, options);
+    options.signal.throwIfAborted();
+    $('stopScan').hidden = true;
+    if (!book.stats.questions && !options.ocr) throw Error('No questions found. Try OCR on every page for a scanned PDF.');
     setProgress(0.97, 'Saving to cache…');
     const id = await saveBank(book, file);
     const summary = quizSummary(book);
     setProgress(1, `Done — ${summary.questions} questions from ${summary.chapters} chapters.`);
     selectedBankId = id;
     await refreshBanks();
+    if (book.source.ocrPages) setProgress(1,`OCR read ${book.source.ocrPages} pages. Check the extracted answers in Manage.`);
     if (selectedBook.editToken) setProgress(1,'This bank already has edits. Your saved version was kept.');
-    setTimeout(() => { progress.style.display = 'none'; }, 2500);
+    setTimeout(() => { if (!scanning) progress.style.display = 'none'; }, options.ocr ? 10000 : 2500);
   } catch (err) {
-    console.error(err);
     progress.style.display = 'none';
-    showError(`Scraping failed: ${err.message || err}`);
+    showError(options.signal.aborted ? 'Import canceled.' : `Import failed: ${err.message || err}`);
+  } finally {
+    scanning = null;
+    $('ocr').disabled = $('browseBtn').disabled = false;
+    $('stopScan').hidden = true;
   }
 }
 

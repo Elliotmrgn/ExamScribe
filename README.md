@@ -6,7 +6,7 @@ stores them as a local question bank, and lets you take **Test** quizzes (grade 
 or **Practice** quizzes (instant feedback with explanations).
 
 Everything runs locally — PDF parsing happens in your browser, and your question banks and
-results are stored in your browser's IndexedDB. No data leaves your machine.
+results are stored in your browser's IndexedDB. Optional explanations send the current question and answer context to a local Ollama service only when requested.
 
 ## Features
 
@@ -26,7 +26,34 @@ results are stored in your browser's IndexedDB. No data leaves your machine.
 
 ## Getting Started
 
-### Prerequisites
+### Windows portable app
+
+Open `bins/ExamScribe.exe` from a local build. The unsigned launcher uses Windows .NET Framework,
+opens Edge or your default browser and serves the bundled app on 127.0.0.1:8123.
+Use the tray menu to reopen or exit the server. A matching running server can be reused.
+Keep the same browser profile and address to retain access to your banks. Export a full
+backup before changing browsers, profiles or ports, or clearing site data.
+
+### Offline study
+
+Open **App tools** in a regular browser window and wait for **Ready for offline study**.
+Use the install button when available or the browser's install menu. You can then reopen
+the same address offline. To apply an update, close all ExamScribe windows and reopen
+with the updated server running.
+
+### Scans and optional explanations
+
+- PDF import uses embedded text by default. Choose OCR for sparse pages in mixed books
+  or every page for scans. English recognition runs locally and can be canceled between
+  pages. Verify the imported questions and answer keys in Manage.
+- For extra help, run Ollama with a local model on 127.0.0.1:11434 and allow the app's
+  origin. In App tools, find and select a model. After answering in Practice, request
+  an explanation. The prompt includes the question, choices, selection, key and source
+  explanation. Generated text is temporary and never affects grading. Choose Off to disable.
+
+### Running from source
+
+#### Prerequisites
 
 - Any modern browser (Chrome, Edge, Firefox)
 - Python 3.x (only to run the local static file server)
@@ -203,3 +230,13 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 Questions or suggestions? Contact elliotmrgn@gmail.com.
 
 Happy studying and practicing with ExamScribe!
+## Building and checking distribution
+
+After editing web files, run `python desktop/build.py --assets-only` to refresh
+`web/assets.js` and `python desktop/build.py --check` to verify it. On Windows,
+`python desktop/build.py` refreshes assets and compiles the portable executable with
+the .NET Framework C# compiler. Generated binaries stay outside Git.
+
+With Edge, playwright-core and the server available, run `node tests/distribution.cjs`.
+Set PLAYWRIGHT_CORE to the package path if installed outside the project and
+EXAMSCRIBE_URL to the server's /web/ URL when using a custom port.

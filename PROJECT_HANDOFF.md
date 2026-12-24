@@ -12,8 +12,7 @@ scrapes questions + answers + explanations (+ exhibit images) in the browser, th
 - **Test mode** — randomized quiz, graded at the end, tracks results.
 - **Practice mode** — instant feedback per question with explanations.
 
-No backend or Node.js runtime required for the app. Pure static files served by a tiny Python server (needed only because
-browser fetch of local files / ES modules requires http). IndexedDB (`web/js/store.js`) stores banks and completed results.
+No backend or Node.js runtime required for the app. Serve the static files over HTTP with tools/serve.py or the portable Windows launcher. IndexedDB (`web/js/store.js`) stores banks and completed results.
 One unfinished quiz per bank autosaves in IndexedDB. PDF.js 4.10.38 and its worker load
 locally from `web/vendor/pdfjs/` (npm pdfjs-dist, Apache 2.0). No CDN required.
 
@@ -36,7 +35,7 @@ contains three Sybex practice-test books:
 3. **Dashboard and statistics (implemented 2026-12-23)** — home redesign, trends, chapter mastery, coverage and history.
 4. **Bank management (implemented 2026-12-23)** — question browser, editor, import review and corrections, notes and collections.
 5. **Adaptive learning (implemented 2026-12-23)** — smart practice, spaced repetition, weak areas, exam profiles and recommendations.
-6. **Distribution and advanced features (next)** — offline installation, desktop packaging, OCR and optional AI.
+6. **Distribution and advanced features (implemented)** — offline installation, desktop packaging, OCR and optional AI.
 
 ## Architecture / files
 
@@ -350,3 +349,28 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   spaced review and weighted exam profiles. Inspected desktop and mobile layouts in Edge.
   Both Node suites and browser regressions passed, including all sample PDFs, resumed
   3:1 weighted test, pass mark, profile deletion and full restore. Phase 6 next.
+
+- Phase 5 committed as 65c3f88. Phase 6 started. Target the existing loopback origin
+  for the installable app and portable Windows build. Keep OCR local and AI opt-in.
+
+### Phase 6 implemented (2026-12-23)
+
+- App tools follows the existing paper workspace. web/js/install.js registers web/sw.js
+  across home, Manage and quiz. The manifest and versioned cache support offline reopening.
+  Query strings share cached static assets. Close all tabs for waiting updates. No schema change.
+- After every web edit regenerate web/assets.js with python desktop/build.py --assets-only,
+  then run python desktop/build.py --check. On Windows python desktop/build.py also rebuilds
+  ignored bins/ExamScribe.exe. desktop/Launcher.cs serves embedded assets only on loopback.
+  It reuses a matching server on port 8123 or reports a conflict. Browser profile and origin
+  determine data access. Back up before switching. See README for launch instructions.
+- web/js/ocr.js uses bundled English Tesseract.js (licenses in web/vendor/ocr).
+  scraper.js supports sparse pages (<60 characters) or all pages, with page-boundary
+  cancellation and book.source.ocrPages tracking. Embedded text stays the default.
+- web/js/tutor.js stores only the model preference in examscribe.ollamaModel.
+  Discovery and Practice explanations are opt-in via the local Ollama API. No grading changes.
+- Verified adaptive and analytics tests, asset check, desktop server-only build on a spare
+  port (existing 8123 server left running), Edge installability, offline navigation,
+  synthetic two-page English scan cancellation and retry with three keys, and mocked Ollama
+  via tests/distribution.cjs. Browser regression included all three native-text PDF fixtures.
+- Follow up with interactive install and tray testing, a real local model and representative
+  scanned books. Check OCR keys manually. Windows binary remains unsigned.
