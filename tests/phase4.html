@@ -26,6 +26,7 @@ if (!identity().startsWith(project+':')) out.textContent='Sign in to the develop
 else button.disabled=false;
 button.onclick=async()=>{
   button.disabled=true;
+  button.textContent='Checking...';
   try {
     out.textContent='Checking enrollment...';
     const client=await cloud();
@@ -33,6 +34,7 @@ button.onclick=async()=>{
     const lookup=async()=>(await rows(client,'study_banks','bank_id','&source_key=eq.'+encodeURIComponent(source_key)))[0];
     let bank=await lookup();
     if (bank?.archived) {
+      button.textContent='Check passed';
       out.textContent='This account already completed the library check.';
       return;
     }
@@ -62,9 +64,11 @@ button.onclick=async()=>{
     if (q.image!==image || q.answer!=='A' || q.text!==question.text) throw Error('Sample mismatch.');
     await save(true);
     if (!(await lookup()).archived) throw Error('Archive failed.');
+    button.textContent='Check passed';
     out.textContent='Passed. The question and image matched and the sample was archived.';
   } catch(e) {
     out.textContent+=' '+e.message;
+    button.textContent='Retry library check';
     button.disabled=false;
   }
 };

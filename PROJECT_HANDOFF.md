@@ -420,3 +420,7 @@ Storage upgrade and explicit guest copy passed in Chrome. Next connect library r
 ## Backend Phase 4 development checkpoint
 
 Phase 4 database migration applied and rollback checks passed. Chrome passed simulated two-browser sync and Phase 2, Phase 3, browser and distribution regressions. Live authenticated library check passed. The question and PNG matched and the probe was archived. No progress uploads or production deployment.
+
+## Library check feedback
+
+The test button shows Checking, Check passed or Retry library check. The Chrome test passed after the label change.
