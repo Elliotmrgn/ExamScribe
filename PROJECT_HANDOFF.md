@@ -408,3 +408,5 @@ Simulated account flows, guest isolation and browser regressions passed in Chrom
 See BACKEND.md for live callback checks before Phase 3. Guest IndexedDB keeps its original
 name and selection key. Enrolled users get separate storage per project and user.
 Phase 3 will address durable local operations and explicit guest migration.
+
+The development Google provider is enabled. The port 8123 redirect is allowlisted. Chrome passed the simulated cancel and retry flow. Live sign-in and recovery need separate checks.

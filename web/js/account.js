@@ -99,12 +99,12 @@ window.addEventListener('storage',e=>{
 run(async()=>{
   await auth.configure();
   ready=true;
-  if (params.has('error') || fragment.has('error')) throw Error('Sign-in link declined or expired. Please try again.');
-  const s=params.has('code') ? await auth.exchange(params.get('code')) : await auth.restore();
-  present(s);
-  message('');
   auth.settings().then(data=>{
     google=data?.external?.google===true;
     $('google').hidden=!google||!['login','signup'].includes(mode);
   }).catch(()=>{});
+  if (params.has('error') || fragment.has('error')) throw Error('Sign-in link declined or expired. Please try again.');
+  const s=params.has('code') ? await auth.exchange(params.get('code')) : await auth.restore();
+  present(s);
+  message('');
 });

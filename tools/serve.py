@@ -62,6 +62,6 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 socketserver.TCPServer.allow_reuse_address = True
-with socketserver.TCPServer(('127.0.0.1', PORT), Handler) as httpd:
+with http.server.ThreadingHTTPServer(('127.0.0.1', PORT), Handler) as httpd:
     print(f'serving {ROOT} on {PORT}')
     httpd.serve_forever()

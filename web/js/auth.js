@@ -39,12 +39,13 @@ export const settings = () => request('/auth/v1/settings');
 const lock = fn => navigator.locks ? navigator.locks.request(key,fn) : fn();
 const members = '/rest/v1/study_accounts?select=owner_id,display_name';
 async function accept(data, recovery = false) {
-  if (!data?.access_token || !data.refresh_token || !data.user?.id) throw Error('Unable to verify this session.');
+  if (!data?.access_token || !data.refresh_token || !data.user?.id || !Number.isFinite(data.expires_in))
+    throw Error('Unable to verify this session.');
   const s = {project:config.url,user:{id:data.user.id,email:data.user.email},token:data.access_token,
     refresh:data.refresh_token,expires:Date.now()+data.expires_in*1000,recovery,enrolled:false};
   // Preserve rotated credentials if the profile request fails during renewal.
   const previous = session();
-  if (previous?.project===s.project && previous.user.id===s.user.id && !recovery) {
+  if (previous?.project===s.project && previous.user.id===s.user.id && previous.recovery===recovery) {
     s.enrolled=previous.enrolled;
     s.name=previous.name;
     localStorage.setItem(key, JSON.stringify(s));
@@ -59,24 +60,21 @@ async function membership(s) {
   localStorage.setItem(key, JSON.stringify(s));
   return s;
 }
-async function current() {
+async function current(checkMembership=false) {
   const s = session();
   if (!s) return null;
   if (!config || config.url !== s.project) throw Error('Account configuration changed. Sign out before switching projects.');
-  if (s.expires > Date.now()+60000) return s;
+  if (s.expires > Date.now()+60000) return checkMembership ? membership(s) : s;
+  let data;
   try {
-    const data = await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh});
-    return await accept(data,s.recovery);
+    data = await request('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh});
   } catch (e) {
     if (e.status===400 || e.status===401) localStorage.removeItem(key);
     throw e;
   }
+  return accept(data,s.recovery);
 }
-export const restore = () => lock(async()=>{
-  const s = await current();
-  if (!s) return null;
-  return membership(s);
-});
+export const restore = () => lock(()=>current(true));
 export const login = body => lock(async()=>accept(await request('/auth/v1/token?grant_type=password',body)));
 export const logout = () => lock(async()=>{
   const s = session();

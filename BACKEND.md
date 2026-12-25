@@ -4,6 +4,13 @@ Phase 0 started December 24, 2026. Supabase was selected for development. The de
 
 ## Phase 2 browser accounts under test
 
+The development dashboard confirms Google and Email enabled, email confirmation on,
+and the exact port 8123 callback saved. The default site remains localhost:3000 for
+the probe. Run the server in the same network environment as the browser. A timeout
+before the form loads means the local server is unreachable. After a canceled OAuth
+flow the account page offers sign-in again. Chrome tests cover this retry and a
+refresh-token rotation. Provider status alone does not validate a completed login.
+
 Email registration, login, recovery, Google authorization and profile edits use Supabase
 Auth and study_accounts. Google appears when Auth reports it enabled. Open the newest
 email link on the requesting browser and origin. A new request replaces the PKCE verifier.
