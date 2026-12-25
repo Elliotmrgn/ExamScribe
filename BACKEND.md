@@ -203,3 +203,7 @@ Use App tools > Sync books now on each signed-in browser. Confirm the account an
 A failure leaves unacknowledged changes pending. Other books may have completed already. Reopen the dashboard before retrying. Independent imports of the same source, concurrent edits, or stale restores can conflict. Keep backups from both devices. There is no automatic merge. A large book can exceed the single RPC request or timeout budget. Interrupted writes can leave staging rows or unreferenced images. Archiving retains historical media. Do not treat this as a backup service.
 
 For the live check restart tools/serve.py and open http://127.0.0.1:8123/tests/phase4.html in the signed-in browser. Run library check writes a single synthetic sample to examscribe-dev, verifies the PNG and question, and archives the bank. It skips all user books. The server permits only this specific test HTML under tests.
+
+## Phase 4 live verification
+
+The browser returned to Your account and the authenticated Phase 4 check passed. Private image and question readback matched. The test archived its synthetic bank. This does not verify two physical devices.
