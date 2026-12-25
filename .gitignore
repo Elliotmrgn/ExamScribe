@@ -13,3 +13,5 @@ __pycache__/
 # Dev harness artifacts; keep only the local static server
 tools/*
 !tools/serve.py
+/.env.phase0.local
+/tests/cold-*/

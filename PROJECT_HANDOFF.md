@@ -385,3 +385,13 @@ The scraper heuristic phase is **done**, and the app wiring (index → quiz → 
   Keep the original Mango photos out of Git. Follow the illustration notes in DESIGN.md.
 - Rebuilt the unsigned portable executable and verified its assets and offline study flow in Edge.
   See Phase 7 in DESIGN.md for the checks and remaining test gaps. Main has not been merged.
+
+### 2026-12-24 | Backend Phase 0
+
+Chrome fixture sizing and mock sync tests passed. See BACKEND.md for measurements, commands and outstanding PostgreSQL, auth, policy and restore checks. No production integration yet.
+Supabase connector verified examscribe-dev configuration. Temporary PostgreSQL sizing and row isolation checks passed. No migrations applied. See BACKEND.md for outstanding client and recovery tests.
+Later in Phase 0, applied 20261224171840_phase0_sync_probe to examscribe-dev. tests/phase0-live.sql passed and rolled back. See BACKEND.md. No real testers enrolled.
+Phase 0 email login and synthetic write verified. One approved tester has one result. Check count in a fresh browser session without saving again.
+Phase 0 private browser read confirmed by user. Database recheck found one matching result. Next test live offline replay and retry handling.
+Phase 0 offline/recovery tests passed in Chrome and development SQL. Authenticated HTTP replay and Storage remain pending. Restart the Python probe and follow Current gate in BACKEND.md. No Phase 1 migration or app changes.
+Phase 0 retry confirmed. The cloud probe stored two unique results and cleaned up the generated image.
