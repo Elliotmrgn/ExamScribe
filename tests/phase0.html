@@ -1,9 +1,0 @@
-<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ExamScribe - Development sign-in</title>
-<style>body{background:#faf6eb;color:#253b33;font:17px/1.5 system-ui;margin:10vh auto;padding:1rem;max-width:31rem}h1{font: bold 2rem Georgia}input,button{font:inherit;padding:.6rem;border-radius:6px;border:1px solid #827968}input{display:block;box-sizing:border-box;width:100%;margin-bottom:1rem}button{background:#285440;color:white;cursor:pointer;margin-bottom:.6rem}button+button{background:transparent;color:#285440}output{display:block;margin:1rem 0}</style>
-<main><h1>ExamScribe - Phase 0</h1><p>Use a development account. Creating one requests a confirmation email. No books or study history are uploaded.</p>
-<form method=post><label>Email<input type=email required autocomplete=username id=email></label>
-<label>Password<input type=password required autocomplete=current-password id=password></label>
-<button value=login>Sign in</button> <button value=signup>Create test account</button></form>
-<output role=status>Checking connection…</output>
-<button hidden id=probe>Save a synthetic quiz result</button><button hidden id=checks>Test retry and private image</button><p>The retry test saves one synthetic result and briefly uploads a tiny generated PNG. Reconnect or sign in again to retry pending results.</p></main><script src="/client.js"></script>
