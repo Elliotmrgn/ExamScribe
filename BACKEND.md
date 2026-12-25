@@ -187,3 +187,9 @@ The user confirmed that a fresh private browser session showed one result after 
 - Separately, one existing synthetic result without its owner ID was exported through the connector and reimported into a temporary plain table in another transaction. Fields matched exactly. This is not a full disaster recovery exercise. The project retained one account, one tester, one result and no images.
 
 Run the two original browser scripts above plus `node tests/phase0-cold.cjs` and `node --env-file=.env.phase0.local tests/phase0-client.cjs`. Repeat analytics, adaptive and asset checks with `node tests/analytics.mjs`, `node tests/adaptive.mjs` and `py -3 desktop/build.py --check`.
+
+## Backend Phase 3
+
+IndexedDB v4 keeps the original keys and adds a changes store keyed by entity and local ID. Account upgrades queue existing rows. Guest libraries never queue uploads. Each edit replaces the pending operation UUID while preserving the record UUID. Deletions retain markers. Read bounded snapshots with pendingChanges and acknowledge only after remote verification. JSON backups omit sessions and sync bookkeeping. Full restore replaces local data and queues changes. No network sync is active in this phase.
+
+Run node tests/phase3.cjs with tools/serve.py. Chrome passed the v3 upgrade, guest copy cancellation, transactional rollback, offline editing, stale acknowledgement, deletion with retained history and account isolation. Phase 2, browser and distribution suites also passed.

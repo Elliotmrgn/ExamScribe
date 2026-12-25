@@ -5,9 +5,9 @@ import { initProfiles, showWeights, previewWeights, testReady, testChapters } fr
 import { bankItems, collectionNames } from './questions.js';
 import { renderDashboard } from './dashboard.js';
 import { quizItems, isGradable, quizSummary } from './grading.js';
-import { currentBankKey, saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
+import { copyGuest, currentBankKey, saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
-import { session } from './auth.js';
+import { identity, session } from './auth.js';
 function accountLabel() {
   document.getElementById('accountLink').textContent = session() ? 'Account' : 'Sign in';
 }
@@ -498,6 +498,21 @@ function refreshDashboard() {
 
 const restoreFile = document.getElementById('restoreFile');
 const backupStatus = document.getElementById('backupStatus');
+if (identity()) {
+  $('guestCopy').hidden=false;
+  $('copyGuest').onclick=async()=>{
+    $('copyGuest').disabled=true;
+    try {
+      if (await copyGuest((books,results)=>confirm(
+        `Copy ${books} books and ${results} results, including bookmarks and unfinished quizzes, to ${session().user.email} on this device?`))) {
+        $('copyStatus').textContent='Guest library copied. The original is unchanged.';
+        await refreshBanks();
+      }
+    } catch (e) { $('copyStatus').textContent=e.message; }
+    finally { $('copyGuest').disabled=false; }
+  };
+}
+
 document.getElementById('backupAll').onclick = async () => {
   try {
     await exportAll();

@@ -247,3 +247,7 @@ the .NET Framework C# compiler. Generated binaries stay outside Git.
 With Edge, playwright-core and the server available, run `node tests/distribution.cjs`.
 Set PLAYWRIGHT_CORE to the package path if installed outside the project and
 EXAMSCRIBE_URL to the server's /web/ URL when using a custom port.
+
+## Backend Phase 3
+
+Signed-in testers can use App tools > Copy guest library on the browser that holds their guest books. This requires an empty account library and leaves guest data untouched.

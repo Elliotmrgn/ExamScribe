@@ -14,14 +14,32 @@ const scope = identity();
 const DB_NAME = scope ? 'examscribe:' + scope : 'examscribe';
 export const currentBankKey = scope ? DB_NAME + ':currentBank' : 'examscribe.currentBank';
 watchAccount(() => location.replace(new URL('../index.html',import.meta.url)));
-const DB_VERSION = 3;
+const DB_VERSION = 4;
+const ledger = 'changes';
+const dataStores = ['banks','results','study'];
+
+// Coalesce writes by local key. Acknowledgements must match the exact operation.
+function dirty(tx, entity, id, removed=false) {
+  if (!scope) return;
+  const store=tx.objectStore(ledger);
+  const read=store.get([entity,id]);
+  read.onsuccess=()=>store.put({
+    ...read.result, entity, id, removed, pending:1,
+    uuid:read.result?.uuid ?? crypto.randomUUID(), operation:crypto.randomUUID()
+  });
+}
+
+function edit(db,...stores) {
+  return db.transaction([...stores,ledger],'readwrite');
+}
+
 const BANKS_STORE = 'banks';
 const RESULTS_STORE = 'results';
 
-function openDb() {
+function openDb(name=DB_NAME) {
   if (identity() !== scope) return Promise.reject(new Error('Account changed. Reopen your library.'));
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    const req = indexedDB.open(name, DB_VERSION);
     req.onupgradeneeded = event => {
       const db = req.result;
       if (!db.objectStoreNames.contains(BANKS_STORE)) {
@@ -32,6 +50,18 @@ function openDb() {
         store.createIndex('bankId', 'bankId');
       }
       if (event.oldVersion < 3) db.createObjectStore('study', { keyPath: 'id' });
+      const changes=db.createObjectStore(ledger,{keyPath:['entity','id']});
+      changes.createIndex('pending','pending');
+      if (scope && name===DB_NAME) {
+        for (const entity of dataStores) {
+          const keys=req.transaction.objectStore(entity).openKeyCursor();
+          keys.onsuccess=()=>{
+            if (!keys.result) return;
+            dirty(req.transaction,entity,keys.result.key);
+            keys.result.continue();
+          };
+        }
+      }
       if (event.oldVersion === 1) {
         const cursor = req.transaction.objectStore(BANKS_STORE).openCursor();
         cursor.onsuccess = () => {
@@ -87,7 +117,7 @@ export async function saveBank(book, file) {
 // revision check so a second tab cannot silently overwrite a newer save.
 async function writeBook(id, book, editing = false) {
   const db = await openDb();
-  const tx = db.transaction(BANKS_STORE, 'readwrite');
+  const tx = edit(db,BANKS_STORE);
   db.close();
   const store = tx.objectStore(BANKS_STORE);
   const req = store.get(id);
@@ -105,6 +135,7 @@ async function writeBook(id, book, editing = false) {
         else delete book.cover;
       }
       if (editing) book.editToken = crypto.randomUUID();
+      dirty(tx,'banks',id);
       store.put({id, savedAt:editing ? current.savedAt : Date.now(), book});
     };
     tx.oncomplete = () => resolve(id);
@@ -115,7 +146,7 @@ async function writeBook(id, book, editing = false) {
 // Update just the cover on the current record, without changing the question revision.
 export async function saveCover(id, cover) {
   const db = await openDb();
-  const tx = db.transaction(BANKS_STORE, 'readwrite');
+  const tx = edit(db,BANKS_STORE);
   db.close();
   const store = tx.objectStore(BANKS_STORE);
   const read = store.get(id);
@@ -125,6 +156,7 @@ export async function saveCover(id, cover) {
       if (!row) return tx.abort();
       if (cover) row.book.cover = cover;
       else delete row.book.cover;
+      dirty(tx,'banks',id);
       store.put(row);
     };
     tx.oncomplete = () => resolve();
@@ -173,11 +205,13 @@ export async function getBank(id) {
 export async function deleteBank(id) {
   const db = await openDb();
   await new Promise((resolve, reject) => {
-    const tx = db.transaction([BANKS_STORE, 'study'], 'readwrite');
+    const tx = edit(db,BANKS_STORE,'study');
+    dirty(tx,'banks',id,true);
+    dirty(tx,'study',id,true);
     tx.objectStore('study').delete(id);
     tx.objectStore(BANKS_STORE).delete(id);
     tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   });
   db.close();
 }
@@ -195,7 +229,7 @@ export async function getStudy(id) {
 // Update only profiles, keeping the latest draft and bookmarks from the quiz tab.
 export async function changeProfile(id,name,profile) {
   const db = await openDb();
-  const tx = db.transaction('study','readwrite');
+  const tx = edit(db,'study');
   db.close();
   return new Promise((resolve,reject)=>{
     const store = tx.objectStore('study');
@@ -205,6 +239,7 @@ export async function changeProfile(id,name,profile) {
       const row = req.result ?? {id,bookmarks:[],draft:null};
       profiles = (row.profiles ?? []).filter(p=>p.name !== name);
       if (profile) profiles.push(profile);
+      dirty(tx,'study',id);
       store.put({...row,profiles});
     };
     tx.oncomplete = () => resolve(profiles);
@@ -215,7 +250,7 @@ export async function changeProfile(id,name,profile) {
 // Commit the result and remove its draft together. Reject stale quiz tabs.
 export async function saveStudy(study, previousSession, result = null) {
   const db = await openDb();
-  const tx = db.transaction(['study', RESULTS_STORE], 'readwrite');
+  const tx = edit(db,'study',RESULTS_STORE);
   db.close();
   return new Promise((resolve, reject) => {
     const store = tx.objectStore('study');
@@ -227,7 +262,11 @@ export async function saveStudy(study, previousSession, result = null) {
         return;
       }
       store.put({ ...req.result, ...study });
-      if (result) added = tx.objectStore(RESULTS_STORE).add(result);
+      dirty(tx,'study',study.id);
+      if (result) {
+        added = tx.objectStore(RESULTS_STORE).add(result);
+        added.onsuccess=()=>dirty(tx,'results',added.result);
+      }
     };
     tx.oncomplete = () => resolve(added?.result);
     tx.onabort = () => reject(tx.error ?? new Error('Quiz changed in another tab. Return home and resume.'));
@@ -278,12 +317,12 @@ export async function importBankJson(file) {
 }
 
 // Read or replace both stores in one transaction, including embedded attempts.
-async function snapshotTransaction(snapshot) {
-  const db = await openDb();
+async function snapshotTransaction(snapshot, name=DB_NAME, emptyOnly=false) {
+  const db = await openDb(name);
   try {
     return await new Promise((resolve, reject) => {
-      const stores = [BANKS_STORE, RESULTS_STORE, 'study'];
-      const tx = db.transaction(stores, snapshot ? 'readwrite' : 'readonly');
+      const stores = dataStores;
+      const tx = snapshot ? edit(db,...stores) : db.transaction(stores);
       const reads = {};
       tx.onabort = () => reject(tx.error || new Error('Backup transaction aborted.'));
       tx.oncomplete = () => resolve(snapshot || {
@@ -294,8 +333,21 @@ async function snapshotTransaction(snapshot) {
         for (const name of stores) {
           const store = tx.objectStore(name);
           if (snapshot) {
-            store.clear();
-            for (const record of snapshot[name]) store.add(record);
+            const keys=store.getAllKeys();
+            keys.onsuccess=()=>{
+              if (emptyOnly && keys.result.length) {
+                reject(Error('Copy requires an empty account library. No changes made.'));
+                tx.abort();
+                return;
+              }
+              const incoming=new Set(snapshot[name].map(r=>r.id));
+              for (const id of keys.result) if (!incoming.has(id)) dirty(tx,name,id,true);
+              store.clear();
+              for (const record of snapshot[name]) {
+                store.add(record);
+                dirty(tx,name,record.id);
+              }
+            };
           } else reads[name] = store.getAll();
         }
       } catch (error) {
@@ -319,4 +371,61 @@ export async function restoreAll(file, approve) {
   if (!approve(snapshot.banks.length, snapshot.results.length)) return false;
   await snapshotTransaction(snapshot);
   return true;
+}
+
+export async function copyGuest(approve) {
+  if (!scope) throw Error('Sign in with an approved account first.');
+  const snapshot=await snapshotTransaction(null,'examscribe');
+  validateSnapshot(snapshot);
+  if (!snapshot.banks.length && !snapshot.results.length) throw Error('Guest library is empty.');
+  if (!approve(snapshot.banks.length,snapshot.results.length)) return false;
+  await snapshotTransaction(snapshot,DB_NAME,true);
+  return true;
+}
+
+// Read matching payloads and operation IDs from one consistent snapshot.
+export async function pendingChanges(entity,limit=25) {
+  if (!scope) return [];
+  if (!dataStores.includes(entity) || !Number.isInteger(limit) || limit<1 || limit>100)
+    throw Error('Invalid change request.');
+  const db=await openDb();
+  const tx=db.transaction([ledger,entity]);
+  db.close();
+  return new Promise((resolve,reject)=>{
+    const changes=[];
+    const cursor=tx.objectStore(ledger).index('pending').openCursor(1);
+    cursor.onsuccess=()=>{
+      const c=cursor.result;
+      if (!c) return;
+      const row=c.value;
+      if (row.entity===entity) {
+        changes.push(row);
+        const read=tx.objectStore(entity).get(row.id);
+        read.onsuccess=()=>{row.value=read.result;};
+      }
+      if (changes.length<limit) c.continue();
+    };
+    tx.oncomplete=()=>resolve(changes);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+
+export async function acknowledge({entity,id,operation},remote={}) {
+  if (!scope) return false;
+  const db=await openDb();
+  const tx=edit(db);
+  db.close();
+  return new Promise((resolve,reject)=>{
+    let matched=false;
+    const store=tx.objectStore(ledger);
+    const read=store.get([entity,id]);
+    read.onsuccess=()=>{
+      const row=read.result;
+      if (!row?.pending || row.operation!==operation) return;
+      store.put({...row,pending:0,remote});
+      matched=true;
+    };
+    tx.oncomplete=()=>resolve(matched);
+    tx.onabort=()=>reject(tx.error);
+  });
 }
