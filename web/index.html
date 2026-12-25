@@ -27,7 +27,7 @@
     <div id="welcome" hidden>
       <span class="eyebrow">Welcome to ExamScribe</span>
       <h1>Start your first quiz</h1>
-      <p>Import a practice-test PDF to turn its questions into a quiz. Your book and results stay in this browser.</p>
+      <p>Import a practice-test PDF to turn its questions into a quiz. Study offline in this browser. Cloud sync is optional.</p>
       <div class="heroActions"><button class="importPdf">Import PDF &rarr;</button><a href="#imports">More import options</a></div>
     </div>
     <div id="current" tabindex="-1" hidden aria-live="polite">
@@ -232,6 +232,10 @@
   <section id="appTools">
     <h2>App tools</h2>
     <div id="guestCopy" hidden>
+      <h3>Private cloud library</h3>
+      <p>Sync books, edits and exhibits with your account. Progress stays on this device. Only upload material you have permission to store.</p>
+      <button class="btn" id="syncLibrary">Sync books now</button>
+      <p id="syncStatus" role="status"></p>
       <h3>Guest library</h3>
       <p>Copy this browser's guest books and study history into an empty account library. The originals stay on this device.</p>
       <button class="btn" id="copyGuest">Copy guest library</button>

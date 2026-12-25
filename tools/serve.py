@@ -37,6 +37,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return io.BytesIO(data)
         target = Path(self.translate_path(self.path)).resolve()
         if not (target.is_relative_to(Path(ROOT) / 'web') or
+                target == Path(ROOT) / 'tests' / 'phase4.html' or
                 (target.parent == Path(ROOT) / 'Example PDFs' and target.suffix.lower() == '.pdf')):
             return self.send_error(404)
         return super().send_head()

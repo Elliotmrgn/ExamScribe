@@ -193,3 +193,13 @@ Run the two original browser scripts above plus `node tests/phase0-cold.cjs` and
 IndexedDB v4 keeps the original keys and adds a changes store keyed by entity and local ID. Account upgrades queue existing rows. Guest libraries never queue uploads. Each edit replaces the pending operation UUID while preserving the record UUID. Deletions retain markers. Read bounded snapshots with pendingChanges and acknowledge only after remote verification. JSON backups omit sessions and sync bookkeeping. Full restore replaces local data and queues changes. No network sync is active in this phase.
 
 Run node tests/phase3.cjs with tools/serve.py. Chrome passed the v3 upgrade, guest copy cancellation, transactional rollback, offline editing, stale acknowledgement, deletion with retained history and account isolation. Phase 2, browser and distribution suites also passed.
+
+## Backend Phase 4 development checkpoint
+
+Migration 20261225024743 adds save_study_library as an authenticated invoker. The SQL rollback suite tests immutable revision insertion, retry, changed notes, stale versions and archival. Run tests/phase4.sql against development. Chrome tests/phase4.cjs exercises two isolated databases against simulated HTTP including image readback, lost replies and concurrent edits.
+
+Use App tools > Sync books now on each signed-in browser. Confirm the account and use authorized materials only. The client scans ordered bank metadata in pages, skips incomplete staging rows and downloads changed revisions and annotations. It verifies the bank version again before committing locally. The cursor feed remains available for incremental sync. Image names use a content-derived UUID-shaped key per bank. Only private Storage paths enter cloud records. Local copies embed exhibits for offline study. No raw PDF is uploaded.
+
+A failure leaves unacknowledged changes pending. Other books may have completed already. Reopen the dashboard before retrying. Independent imports of the same source, concurrent edits, or stale restores can conflict. Keep backups from both devices. There is no automatic merge. A large book can exceed the single RPC request or timeout budget. Interrupted writes can leave staging rows or unreferenced images. Archiving retains historical media. Do not treat this as a backup service.
+
+For the live check restart tools/serve.py and open http://127.0.0.1:8123/tests/phase4.html in the signed-in browser. Run library check writes a single synthetic sample to examscribe-dev, verifies the PNG and question, and archives the bank. It skips all user books. The server permits only this specific test HTML under tests.

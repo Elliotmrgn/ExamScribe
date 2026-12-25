@@ -122,3 +122,25 @@ export const update = (id, changes) => lock(async()=>{
   }
   return membership(s);
 });
+
+// Bind every request to the original account, including after token renewal.
+export async function cloud() {
+  const owner=identity();
+  await configure();
+  const s=await restore();
+  if (!owner || !s?.enrolled || owner!==identity()) throw Error('Sign in again to sync.');
+  const user=s.user.id;
+  async function send(path,body) {
+    const active=await lock(()=>current());
+    if (owner!==identity() || active?.user.id!==user || !active.enrolled)
+      throw Error('Account changed. Sync stopped.');
+    if (path.startsWith('/rest/v1/')) return request(path,body,active.token);
+    const headers={apikey:config.key,Authorization:'Bearer '+active.token};
+    if (body) headers['Content-Type']=body.type;
+    const r=await fetch(config.url+path,{method:body?'POST':'GET',headers,body,
+      cache:'no-store',redirect:'error',signal:AbortSignal.timeout(30000)});
+    if (!r.ok) throw Object.assign(Error('Image transfer failed.'),{status:r.status});
+    return r.blob();
+  }
+  return {user,send};
+}

@@ -13,7 +13,9 @@ results are stored in your browser's IndexedDB. Optional explanations send the c
 Run `py -3 tools/serve.py` from the repository root and open http://127.0.0.1:8123/web/.
 See BACKEND.md for public Supabase settings. Guest study works without them.
 An approved account opens a separate local library. Sign out to return to guest data.
-Books and results do not sync yet. Export a JSON backup before switching browsers.
+Use App tools > Sync books now on both devices to transfer books, corrections and exhibits.
+This is a manual development feature. Results and unfinished quizzes remain local.
+Export a full JSON backup before switching browsers or restoring an older backup.
 
 ## Features
 

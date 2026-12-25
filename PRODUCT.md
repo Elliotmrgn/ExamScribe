@@ -36,4 +36,4 @@ The user requested a light, paper-like study workspace.
 
 Guest study remains available offline. Approved users can edit a display name.
 Signing out preserves the account library and returns to the guest library.
-Until sync ships, transfer study data with JSON backups.
+Use manual library sync for books and JSON backups for study progress.

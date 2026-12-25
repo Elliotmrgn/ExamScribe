@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>ExamScribe library check</title>
+<style>
+body{font:18px/1.55 system-ui;background:#fffaf0;color:#203b26;margin:10vh auto;padding:0 24px;max-width:540px}
+button{font:inherit;color:white;background:#203b26;padding:10px 20px;border:0;border-radius:8px}
+button:disabled{opacity:.6}output{display:block;margin:20px 0}a{color:inherit}
+</style>
+<h1>Library check</h1>
+<p>Test your private development account with one sample question and a tiny PNG.
+This check skips your local books and results. It archives the sample after reading it back.
+The archived sample and image stay in the development project.</p>
+<button disabled>Run library check</button>
+<output role="status"></output>
+<a href="/web/account.html">Open account</a>
+<script type="module">
+import {identity,cloud} from '/web/js/auth.js';
+import {pack,unpack,rows} from '/web/js/library.js';
+const button=document.querySelector('button');
+const out=document.querySelector('output');
+const project='https://epnjwcwlfgaztgnludci.supabase.co';
+if (!identity().startsWith(project+':')) out.textContent='Sign in to the development account first, then return here.';
+else button.disabled=false;
+button.onclick=async()=>{
+  button.disabled=true;
+  try {
+    out.textContent='Checking enrollment...';
+    const client=await cloud();
+    const source_key='phase4:library-check';
+    const lookup=async()=>(await rows(client,'study_banks','bank_id','&source_key=eq.'+encodeURIComponent(source_key)))[0];
+    let bank=await lookup();
+    if (bank?.archived) {
+      out.textContent='This account already completed the library check.';
+      return;
+    }
+    const uuid=bank?.bank_id||crypto.randomUUID();
+    const title='ExamScribe library check';
+    if (!bank) {
+      await client.send('/rest/v1/study_banks',{bank_id:uuid,source_key,title,metadata:{staging:true}});
+      bank=await lookup();
+    }
+    if (bank.title!==title || (!bank.metadata.staging && !bank.metadata.probe)) throw Error('Unexpected sample record.');
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=4;
+    const image=canvas.toDataURL();
+    const question={id:'1/1',number:1,text:'Two plus two?',choices:[{key:'A',text:'4'},{key:'B',text:'5'}],answer:'A',image};
+    const book={version:1,source:{title},stats:{chapters:1,questions:1,answered:1},
+      chapters:[{number:1,title:'Demo',questions:[question]}]};
+    out.textContent='Verifying private image storage...';
+    const {metadata,questions}=await pack(client,{uuid,operation:crypto.randomUUID(),value:{book,savedAt:1}});
+    metadata.probe=true;
+    const save=(archive)=>client.send('/rest/v1/rpc/save_study_library',{p_bank:uuid,p_title:title,
+      p_version:bank.version,p_metadata:{...metadata,operation:crypto.randomUUID()},p_questions:questions,p_archived:archive});
+    out.textContent='Saving and reading the sample...';
+    await save(false);
+    bank=await lookup();
+    const copy=await unpack(client,bank);
+    const q=copy.book.chapters[0].questions[0];
+    if (q.image!==image || q.answer!=='A' || q.text!==question.text) throw Error('Sample mismatch.');
+    await save(true);
+    if (!(await lookup()).archived) throw Error('Archive failed.');
+    out.textContent='Passed. The question and image matched and the sample was archived.';
+  } catch(e) {
+    out.textContent+=' '+e.message;
+    button.disabled=false;
+  }
+};
+</script>
+</html>

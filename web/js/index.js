@@ -500,6 +500,18 @@ const restoreFile = document.getElementById('restoreFile');
 const backupStatus = document.getElementById('backupStatus');
 if (identity()) {
   $('guestCopy').hidden=false;
+  $('syncLibrary').onclick=async()=>{
+    if (!confirm('Sync local books and edits with '+session().user.email+'? Removed books will be archived across devices.')) return;
+    $('syncLibrary').disabled=true;
+    $('syncStatus').textContent='Syncing books...';
+    try {
+      const {sync}=await import('./library.js');
+      const {sent,received}=await sync();
+      await refreshBanks();
+      $('syncStatus').textContent=`Books uploaded: ${sent}. Books received: ${received}.`;
+    } catch(e) { $('syncStatus').textContent='Sync stopped. '+e.message; }
+    finally { $('syncLibrary').disabled=false; }
+  };
   $('copyGuest').onclick=async()=>{
     $('copyGuest').disabled=true;
     try {

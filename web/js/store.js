@@ -410,7 +410,7 @@ export async function pendingChanges(entity,limit=25) {
   });
 }
 
-export async function acknowledge({entity,id,operation},remote={}) {
+export async function acknowledge({entity,id,operation,uuid:expectedId},remote={}) {
   if (!scope) return false;
   const db=await openDb();
   const tx=edit(db);
@@ -421,11 +421,57 @@ export async function acknowledge({entity,id,operation},remote={}) {
     const read=store.get([entity,id]);
     read.onsuccess=()=>{
       const row=read.result;
-      if (!row?.pending || row.operation!==operation) return;
+      if (!row?.pending) return;
+      if (row.operation!==operation) {
+        // If the user edited this book while it uploaded, retain their change
+        // and use the version just saved as its new base.
+        if (entity==='banks' && remote.version && row.uuid===expectedId &&
+            remote.version>(row.remote?.version??0)) store.put({...row,remote});
+        return;
+      }
       store.put({...row,pending:0,remote});
       matched=true;
     };
     tx.oncomplete=()=>resolve(matched);
     tx.onabort=()=>reject(tx.error);
+  });
+}
+
+export async function localState(entity,id) {
+  const db=await openDb();
+  const req=db.transaction(ledger).objectStore(ledger).get([entity,id]);
+  db.close();
+  return new Promise((resolve,reject)=>{
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
+  });
+}
+
+export async function receiveBank(bank,value) {
+  const id=bank.source_key;
+  if (!scope || bank.archived===!!value) throw Error('Invalid bank state.');
+  if (value) validateSnapshot({format:'ExamScribe',version:2,banks:[value],results:[],study:[]});
+  const db=await openDb();
+  const tx=edit(db,'banks','study');
+  db.close();
+  return new Promise((resolve,reject)=>{
+    const ledgerStore=tx.objectStore(ledger);
+    const read=ledgerStore.get(['banks',id]);
+    const study=ledgerStore.get(['study',id]);
+    study.onsuccess=()=>{
+      const old=read.result;
+      if (old?.pending || (old && old.uuid!==bank.bank_id) ||
+          (bank.archived && study.result?.pending)) return tx.abort();
+      if (old?.remote?.version>=bank.version) return;
+      if (value) tx.objectStore('banks').put(value);
+      else {
+        tx.objectStore('banks').delete(id);
+        tx.objectStore('study').delete(id);
+      }
+      ledgerStore.put({entity:'banks',id,uuid:bank.bank_id,removed:bank.archived,
+        pending:0,remote:{version:bank.version}});
+    };
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error||Error('Local edits need review. Sync stopped.'));
   });
 }

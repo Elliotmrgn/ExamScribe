@@ -209,3 +209,7 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
 Keep sign-in optional in the dashboard header. Use the existing paper, serif headings
 and reading Mango illustration. Explain approval separately from email confirmation.
 Show where data is stored so an empty account library does not imply lost guest data.
+
+## Backend Phase 4 development checkpoint
+
+Keep manual cloud sync beside guest copy in App tools. Confirm the destination and archive behavior before transfer. Report counts and failures in a live status region. Keep guest study independent of the network.
