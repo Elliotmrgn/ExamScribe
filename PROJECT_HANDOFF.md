@@ -400,3 +400,11 @@ Phase 1 migration 20261224190703 installed on examscribe-dev. Both Phase 1 SQL s
 ### Phase 1 development foundation complete
 
 Applied 20261224191300_study_enrollment_media_and_sync to examscribe-dev. Enrolled the single confirmed tester without copying probe data. All four Phase 1 SQL suites passed, including rollback, owner isolation, archive protection and 1,172-question pagination. See BACKEND.md for cursor rules and study-images paths. No production deployment or changes under web/. Phase 2 is browser authentication and session handling. Google OAuth, password recovery, real study-images transfers and end-to-end device sync still need verification.
+
+
+### Backend Phase 2 development checkpoint
+
+Simulated account flows, guest isolation and browser regressions passed in Chrome.
+See BACKEND.md for live callback checks before Phase 3. Guest IndexedDB keeps its original
+name and selection key. Enrolled users get separate storage per project and user.
+Phase 3 will address durable local operations and explicit guest migration.

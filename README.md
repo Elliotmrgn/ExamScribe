@@ -5,8 +5,15 @@ questions, and the app extracts the questions, answers, explanations, and exhibi
 stores them as a local question bank, and lets you take **Test** quizzes (grade at the end)
 or **Practice** quizzes (instant feedback with explanations).
 
-Everything runs locally — PDF parsing happens in your browser, and your question banks and
+PDF parsing happens in your browser, and your question banks and
 results are stored in your browser's IndexedDB. Optional explanations send the current question and answer context to a local Ollama service only when requested.
+
+## Optional development accounts
+
+Run `py -3 tools/serve.py` from the repository root and open http://127.0.0.1:8123/web/.
+See BACKEND.md for public Supabase settings. Guest study works without them.
+An approved account opens a separate local library. Sign out to return to guest data.
+Books and results do not sync yet. Export a JSON backup before switching browsers.
 
 ## Features
 

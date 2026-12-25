@@ -369,6 +369,7 @@ async function management(browser) {
   await fresh.goto(base);
   await fresh.setInputFiles('#restoreFile',path);
   await fresh.click('#resume');
+  await fresh.locator('#qText').waitFor({state:'visible'});
   assert.equal(await fresh.textContent('#qText'),'Which process determines permissions?');
   await fresh.click('#nextBtn');
   await fresh.getByText('Results saved').waitFor();
@@ -526,7 +527,7 @@ async function samples(browser) {
 }
 
 (async () => {
-  const browser = await chromium.launch({channel:'msedge'});
+  const browser = await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge'});
   try {
     await adaptive(browser);
     await management(browser);

@@ -227,10 +227,12 @@ main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; ma
 }
 @media(max-width:760px) {
   #top nav { height:auto; flex-wrap:wrap; gap:14px 22px }
-  #top nav { display:grid; grid-template-columns:auto auto 1fr auto; gap:12px }
+  #top nav { display:grid; grid-template-columns:auto auto 1fr auto auto; gap:12px }
   #top .brand { grid-column:1/3 }
   nav .importPdf { grid-column:3/-1; grid-row:1 }
-  #top nav a:last-child { grid-column:4 }
+  #top #accountLink { grid-column:4; grid-row:2 }
+  #top nav a:last-child { grid-row:2 }
+  #top nav a:last-child { grid-column:5 }
   nav .importPdf { padding:7px 10px; font-size:.93rem }
   #top nav a:last-child { margin-left:auto }
   .hero,.spread { grid-template-columns:100%; gap:24px; padding-bottom:24px }

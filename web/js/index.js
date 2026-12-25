@@ -5,7 +5,15 @@ import { initProfiles, showWeights, previewWeights, testReady, testChapters } fr
 import { bankItems, collectionNames } from './questions.js';
 import { renderDashboard } from './dashboard.js';
 import { quizItems, isGradable, quizSummary } from './grading.js';
-import { saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
+import { currentBankKey, saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
+
+import { session } from './auth.js';
+function accountLabel() {
+  document.getElementById('accountLink').textContent = session() ? 'Account' : 'Sign in';
+}
+accountLabel();
+window.addEventListener('storage',accountLabel);
+window.addEventListener('pageshow',accountLabel);
 
 const bankList = document.getElementById('bankList');
 
@@ -193,7 +201,7 @@ async function selectBank(id, book) {
   notice.style.display = 'none';
   updateCount();
 
-  localStorage.setItem('examscribe.currentBank', id);
+  localStorage.setItem(currentBankKey, id);
   $('historyBank').value = 'bank';
   refreshDashboard();
   refreshSuggestion();
@@ -245,11 +253,11 @@ async function refreshBanks() {
   const [banks, history] = await Promise.all([listBanks(),listResults()]);
   library = banks;
   results = history;
-  const preferred = selectedBankId || localStorage.getItem('examscribe.currentBank');
+  const preferred = selectedBankId || localStorage.getItem(currentBankKey);
   const current = banks.find(b => b.id === preferred) || banks[0];
   if (current) await selectBank(current.id,current.book);
   else {
-    localStorage.removeItem('examscribe.currentBank');
+    localStorage.removeItem(currentBankKey);
     clearSelection();
     available = [];
     refreshDashboard();

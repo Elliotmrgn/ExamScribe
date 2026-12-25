@@ -202,3 +202,10 @@ Use gently rounded controls and wider corners on the setup pane and quiz. Reserv
 
 - **Don't** use color alone to distinguish correct and incorrect answers.
 - **Don't** display missing accuracy as a zero score.
+
+
+## Account page
+
+Keep sign-in optional in the dashboard header. Use the existing paper, serif headings
+and reading Mango illustration. Explain approval separately from email confirmation.
+Show where data is stored so an empty account library does not imply lost guest data.

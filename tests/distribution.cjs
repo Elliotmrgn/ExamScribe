@@ -49,7 +49,7 @@ async function scan(page) {
 }
 
 (async()=>{
-  const browser = await chromium.launchPersistentContext('',{channel:'msedge',headless:true});
+  const browser = await chromium.launchPersistentContext('',{channel:process.env.BROWSER_CHANNEL||'msedge',headless:true});
   let server;
   try {
     if (process.env.TEST_DESKTOP) {

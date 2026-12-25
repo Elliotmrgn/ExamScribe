@@ -7,12 +7,19 @@ import { quizSummary } from './grading.js';
 
 import { assignQuestionIds, validateBook, validateSnapshot } from './banks.js';
 
-const DB_NAME = 'examscribe';
+import { identity, watchAccount } from './auth.js';
+
+// A tab holds one immutable scope. Never carry a pending write into a different account.
+const scope = identity();
+const DB_NAME = scope ? 'examscribe:' + scope : 'examscribe';
+export const currentBankKey = scope ? DB_NAME + ':currentBank' : 'examscribe.currentBank';
+watchAccount(() => location.replace(new URL('../index.html',import.meta.url)));
 const DB_VERSION = 3;
 const BANKS_STORE = 'banks';
 const RESULTS_STORE = 'results';
 
 function openDb() {
+  if (identity() !== scope) return Promise.reject(new Error('Account changed. Reopen your library.'));
   return new Promise((resolve, reject) => {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = event => {

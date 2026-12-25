@@ -1,4 +1,4 @@
-import { getBank, getStudy, listResults, updateBank } from './store.js';
+import { currentBankKey, getBank, getStudy, listResults, updateBank } from './store.js';
 import { bankItems, collectionNames } from './questions.js';
 import { isGradable } from './grading.js';
 
@@ -21,7 +21,7 @@ function node(tag,text,cls) {
 
 async function init() {
   if (!id || !(book = await getBank(id))) throw Error('Bank unavailable. Choose a bank on the dashboard.');
-  localStorage.setItem('examscribe.currentBank',id);
+  localStorage.setItem(currentBankKey,id);
   $('title').textContent = (book.source.fileName || book.source.title || 'Manage questions').replace(/\.pdf$/i,'');
   const study = await getStudy(id);
   for (const key of study.bookmarks) bookmarks.add(key);

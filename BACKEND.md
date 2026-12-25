@@ -1,6 +1,31 @@
 # Backend validation
 
-Phase 0 started December 24, 2026. Supabase was selected for development. The development probe is deployed. Production code is unchanged.
+Phase 0 started December 24, 2026. Supabase was selected for development. The development probe is deployed. No production deployment has been made.
+
+## Phase 2 browser accounts under test
+
+Email registration, login, recovery, Google authorization and profile edits use Supabase
+Auth and study_accounts. Google appears when Auth reports it enabled. Open the newest
+email link on the requesting browser and origin. A new request replaces the PKCE verifier.
+Credentials persist in localStorage and refresh on account access. Sign-out removes local
+credentials even if revocation fails. Use a private browser profile on shared computers.
+The enrollment flag selects local data offline. Database policies enforce remote permissions.
+
+### Setup and release checks
+
+1. Set SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in the environment or ignored
+   .env.phase0.local, one unquoted assignment per line. Run `py -3 tools/serve.py`.
+   Only the public pair is returned by /web/cloud-config.json. The standalone desktop
+   build has no account configuration. The port 3000 probe is separate.
+2. Allow http://127.0.0.1:8123/web/account.html in Supabase Auth redirect URLs. For hosted
+   web, allow its exact HTTPS callback and serve the same public JSON beside account.html
+   with keys url and key. Keep the Google secret exclusively in provider settings.
+3. Configure a Google Web client with https://epnjwcwlfgaztgnludci.supabase.co/auth/v1/callback
+   as its authorized redirect URI. Enable Google in Supabase. Live Google login, email
+   confirmation and password recovery still need verification with a disposable tester.
+4. Run `node tests/phase2.cjs` with the local server and playwright-core available. It mocks
+   provider responses. Run tests/browser.cjs and tests/distribution.cjs for regressions.
+   Set BROWSER_CHANNEL=chrome to run both in Chrome.
 
 ## Phase 1 foundation complete in development
 
@@ -30,7 +55,7 @@ The study-images bucket is private, limited to 5 MiB per PNG or JPEG. Use the St
 
 Run tests/phase1-foundation.sql, tests/phase1-library.sql, tests/phase1-sync.sql and tests/phase1-pagination.sql separately on development only. Each uses fixed synthetic identities and rolls back. All four passed on the deployed database. The media suite checks the bucket configuration and exercises the deployed policy expressions on a temporary table. The live network upload test used phase0-images, not study-images. The pagination fixture verifies 1,172 unique questions, a bookmark updated between pages and a byte-limited split. All nine study tables have RLS enabled.
 
-Next is Phase 2 account UI and session handling. Before release, verify Google OAuth, recovery email, real study-image uploads, device handoff, offline conflict resolution and a full independent restore. Assess per-account storage limits and cleanup before opening access beyond the initial testers.
+Before release, verify Google OAuth, recovery email, real study-image uploads, device handoff, offline conflict resolution and a full independent restore. Assess per-account storage limits and cleanup before opening access beyond the initial testers.
 
 ## Earlier Phase 1 migrations
 

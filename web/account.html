@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; form-action 'none'; base-uri 'none'">
+<title>Account · ExamScribe</title>
+<link rel="icon" href="icons/book-192.png">
+<link rel="stylesheet" href="paper.css">
+<link rel="stylesheet" href="account.css">
+<script type="module" src="js/account.js"></script>
+</head>
+<body>
+<header><a href="index.html">← ExamScribe</a></header>
+<main>
+<aside><img src="art/reading.png" alt=""><p class="annotation">Mango’s keeping your place.</p></aside>
+<section>
+<h1 id="title">Sign in</h1>
+<p id="subtitle"></p>
+<form id="accountForm" hidden method="post">
+<label id="emailLabel">Email<input type="email" autocomplete="email" id="email" required></label>
+<label id="passwordLabel">Password<input type="password" autocomplete="current-password" id="password" required></label>
+<label id="nameLabel" hidden>Display name<input autocomplete="nickname" id="displayName" maxlength="80"></label>
+<button id="submit">Sign in</button>
+</form>
+<button class="link" id="forgot" hidden>Forgot password?</button>
+<button id="google" class="outline" hidden>Continue with Google</button>
+<button class="link" id="toggle" hidden>Create an account</button>
+<button class="link" id="change" hidden>Change password</button>
+<p id="message" role="status">Checking account…</p>
+<a id="back" href="index.html">Continue as guest</a>
+<button id="logout" class="link" hidden>Sign out</button>
+<p class="note">Books and progress are stored in this browser. Cloud sync isn’t active yet.</p>
+</section>
+</main>
+</body>
+</html>

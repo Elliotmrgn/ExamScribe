@@ -30,3 +30,10 @@ question details. Do not fabricate missing history or require external services.
 ## Brand Commitments
 
 The user requested a light, paper-like study workspace.
+
+
+## Optional accounts in development
+
+Guest study remains available offline. Approved users can edit a display name.
+Signing out preserves the account library and returns to the guest library.
+Until sync ships, transfer study data with JSON backups.
