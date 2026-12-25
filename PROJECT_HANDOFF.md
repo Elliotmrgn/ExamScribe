@@ -436,3 +436,7 @@ Phase 6 manual resume passed Chrome simulation and hosted draft version checks. 
 ## Backend Phase 7
 
 The live test now displays Check passed. Phase 7 UI tests and offline distribution passed. Next package static web assets separately from development probes.
+
+## Backend Phase 8 packaging
+
+Static web package built and tested locally. Public deployment still requires a hosting destination and explicit publication scope. The dev project is not a production designation. Remaining release checks include email recovery, physical-device handoff, storage lifecycle, backups and conflict resolution. See BACKEND.md.

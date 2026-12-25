@@ -219,3 +219,15 @@ Manual sync compares the saved draft with the local and remote copies before app
 ## Backend Phase 7
 
 Signed-in dashboard status reports pending local records, offline state and the last successful manual sync on this device. No automatic uploads. Chrome verified reconnect, sync, results and timestamp display, account flows, study regressions and offline launch.
+
+## Backend Phase 8 packaging
+
+The development ZIP has been tested locally. No public URL, production project, paid service or hosting account has been created. The site is static. The ZIP root contains index.html, not a web subfolder. The bundle contains the public project URL and publishable key. Never publish the repository root, development probes, local server, sample PDFs or environment files.
+
+1. Choose an authorized HTTPS origin dedicated to the study app. For production, use an explicitly designated project and apply the study migrations in order, excluding the Phase 0 probe. Review enrollment, Storage limits and Auth settings before allowing signups.
+2. Provide SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY as build environment variables. Run `py -3 desktop/build_web.py` without --dev. The output is bins/ExamScribe-web.zip. Publish its extracted contents only. Serve JavaScript modules with JavaScript MIME types and the OCR .gz asset as a file. Revalidate sw.js, assets.js, HTML and cloud-config.json on updates. Do not rewrite missing files to HTML.
+3. Set Auth Site URL to the final HTTPS site and allow the exact account.html callback. Use the Supabase project's Auth callback in the Google web client. Keep the secret in Supabase. Retain the previous static artifact for rollback and avoid switching projects on the same origin without signing out first.
+4. Verify real email confirmation, recovery, Google login and access isolation. Use a disposable enrolled account to sync one synthetic book and a timed quiz on two physical devices, complete it offline, reconnect and verify one result. Back up existing local data before migrating origins. Browser data on 127.0.0.1 will not automatically move to a hosted domain.
+5. For rollback, restore the prior static build and preserve local data. Do not drop tables, remove historical media or clear browser storage. Older bundles may not read a newer IndexedDB schema.
+
+The package test rejects a secret-style key, checks ZIP integrity and public config fields, then runs simulated sign-in, installation, OCR and offline quiz tests from the extracted root. It does not verify a hosting provider or live recovery.

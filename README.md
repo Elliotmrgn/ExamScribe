@@ -253,3 +253,7 @@ EXAMSCRIBE_URL to the server's /web/ URL when using a custom port.
 ## Backend Phase 3
 
 Signed-in testers can use App tools > Copy guest library on the browser that holds their guest books. This requires an empty account library and leaves guest data untouched.
+
+## Backend Phase 8 packaging
+
+Run `py -3 desktop/build_web.py --dev` to create bins/ExamScribe-web-dev.zip using the local public development settings. Run `py -3 tests/phase8.py` with playwright-core and Chrome installed to verify the extracted site. See BACKEND.md before publishing.
