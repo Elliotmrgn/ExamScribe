@@ -2,6 +2,56 @@
 
 Phase 0 started December 24, 2026. Supabase was selected for development. The development probe is deployed. Production code is unchanged.
 
+## Phase 1 foundation complete in development
+
+Migration 20261224191300 installed on examscribe-dev. The single verified Phase 0 tester was explicitly enrolled by Auth UUID. Its separate two probe results were left untouched. The study library starts empty. The browser app still uses IndexedDB only. No production hosting, automatic account enrollment, credential changes or library transfers occurred.
+
+### Deployment and enrollment
+
+- Apply supabase/migrations in timestamp order to a fresh Supabase development project. The first migration is for the isolated probe. Omit that migration on fresh production provisioning and keep the probe out of the deployed web directory. Never reapply migrations already recorded on the hosted database.
+- Install all foundation migrations before enrolling anyone. The sync migration deliberately stops if study_accounts already contains data because historical rows would need cursor backfill.
+- Authentication and study membership are separate. After confirming the user's identity, an administrator can run `select study_private.enroll('<verified-auth-uuid>'::uuid)` in the SQL editor. It accepts a confirmed permanent Auth account, is safe to repeat, and grants access only to that user's own data. The browser cannot call it. Do not expose study_private through the Data API or put a privileged key in the frontend.
+- Only the project URL and publishable key belong in browser configuration. The Phase 0 launcher is pinned to the development project. No secrets or database passwords belong in source control.
+- Signups remain enabled in Supabase Auth. An unapproved signup has no study membership. Leaked password protection is disabled and needs review before broad registration. Do not use account deletion to temporarily suspend access because foreign keys cascade.
+
+### Device sync contract
+
+1. Resolve membership from study_accounts. Read display_name separately from library changes. Namespace the device database by project and user ID. Do not reuse a cursor across identities. Initial cursor is zero.
+2. Read the signed-in user's study_sync_heads.cursor_value as a fixed upper bound. Call `pull_study_changes(p_after, p_through, p_limit)` with the last applied cursor, that upper bound and a limit between 1 and 250 (default 100). Each row has change_id, entity and document. Require owner_id to match the signed-in account. A private trigger assigns change IDs while holding a lock on the account counter through commit.
+3. Stage rows by stable composite key. Advance p_after to the last returned change_id, never by the number of rows. Keep fetching until the page is empty or the upper bound is reached. Short pages can result from the approximate 2 MiB document budget, with at least one row returned if available. Missing numbers are normal. Changes made during paging can move a row beyond the current bound. Reconcile dependencies before exposing incomplete banks or quiz history.
+4. Persist each cursor with the corresponding local changes in one IndexedDB transaction. At the end of the window checkpoint the upper bound, then re-read the head. Never overwrite pending edits or advance on failure. The feed returns current rows, not every historical mutation. Soft removal uses archived banks, null draft state, null profile settings and false bookmark flags. Do not hard-delete rows behind active devices.
+5. Use `publish_study_revision(p_bank,p_question,p_revision,p_content,p_expected_version)` for atomic edits. Expected version zero creates an annotation. Otherwise use the annotation version the editor loaded. Stale updates roll back the new revision. Reload and reconcile on a uniqueness or version conflict. Archived banks reject new dependent writes except historical result imports.
+
+### Private study media
+
+The study-images bucket is private, limited to 5 MiB per PNG or JPEG. Use the Storage API with a signed-in session. Paths take the form `<owner UUID>/<bank UUID>/<new asset UUID>.png` (also .jpg or .jpeg). Insert the bank first. Upload without upsert. Verify the bytes before referencing the path. Store stable paths in question revisions and bank metadata and cache files locally. Never persist expiring signed URLs. Clients may read their own files and upload to active owned banks. They cannot replace or delete files, preserving historical exhibits. Admin cleanup must check all historical references and use the Storage API. Storage is not included in a PostgreSQL backup.
+
+### Verification and release scope
+
+Run tests/phase1-foundation.sql, tests/phase1-library.sql, tests/phase1-sync.sql and tests/phase1-pagination.sql separately on development only. Each uses fixed synthetic identities and rolls back. All four passed on the deployed database. The media suite checks the bucket configuration and exercises the deployed policy expressions on a temporary table. The live network upload test used phase0-images, not study-images. The pagination fixture verifies 1,172 unique questions, a bookmark updated between pages and a byte-limited split. All nine study tables have RLS enabled.
+
+Next is Phase 2 account UI and session handling. Before release, verify Google OAuth, recovery email, real study-image uploads, device handoff, offline conflict resolution and a full independent restore. Assess per-account storage limits and cleanup before opening access beyond the initial testers.
+
+## Earlier Phase 1 migrations
+
+The user reported completing the authenticated retry and image probe. Supabase showed two distinct records and operations, exactly one retry result, and zero remaining images. Storage logs showed POST 200, GET 200, GET 400 and DELETE 200, consistent with the browser checks. The interruption was injected. Real network cuts, separate-device handoff, Google OAuth, password recovery and full off-host recovery remain release checks.
+
+Migration 20261224190334 adds study_accounts, study_banks and study_results. Membership requires explicit administrative enrollment. No probe accounts or content were copied. Clients can edit their display name and insert bank metadata and immutable results under their own identity. Results retain a logical bank ID to preserve history after deletion. Null attempts represent legacy summaries. The database currently checks array length and score bounds. The next migration below adds question revisions, drafts and archive state. Client integration remains open.
+
+tests/phase1-foundation.sql passed with rolled-back synthetic users, including owner isolation, denied spoofing and anonymous reads, duplicate rejection and invalid score rejection. Security Advisor flagged disabled leaked password protection. Review before wider registration.
+
+## Study library migration 20261224190703
+
+Applied to examscribe-dev. Both tests/phase1-foundation.sql and tests/phase1-library.sql passed against the installed schema. Tests use synthetic Auth identities and roll back. All eight study tables have RLS enabled. No accounts were enrolled at that stage.
+
+- Store chapter order, source details and cover descriptors in study_banks.metadata. Preserve the original source_key and use a stable UUID as bank_id. Archiving hides the bank in clients. It does not erase history or prevent further writes.
+- Insert study_revisions in order starting at zero. Put source position, question number, choices and exhibit references in content. Never overwrite a revision. Preserve questions with missing keys. Insert the new revision before switching study_annotations.active_revision. Annotations also hold notes, collection names and review flags. Bookmarks are independent.
+- Keep one study_profiles row per named exam configuration and one study_drafts row per bank. Use null settings, false marked and null draft state for removal. Keep the row version. Store the desktop session UUID as session_id and retain deadline, choice order and question revision in draft state.
+- For banks, annotations, bookmarks, profiles and drafts, insert without version or owner_id. Updates must filter by the expected version and send version + 1. A zero-row response or SQLSTATE 40001 requires a fresh read and conflict handling. Do not blindly retry against a newer version.
+- Call finish_study_quiz with bank UUID, session UUID, expected draft version, fixed completion timestamp, total, correct, attempts and summary. The function locks the draft, inserts one result using the session UUID and clears the draft atomically. Exact retries return the same ID. Direct result inserts remain available for historical imports. This is personal progress, not verified scoring. Validate full nested payloads in the client.
+- Performance Advisor flagged two missing four-column foreign key indexes on annotations and bookmarks. Existing primary keys uniquely identify each row by the first three columns. Defer redundant indexes pending workload evidence. An unused index was also reported on the empty schema.
+- Enrollment, study media policies and server-side change tracking were subsequently added in migration 20261224191300.
+
 ## Repeating Phase 0 checks
 
 1. Stop the old Python server with Ctrl+C. It reads assets once on startup. From the repo root run `py -3 tests/phase0-server.py`, open http://localhost:3000/ and refresh.

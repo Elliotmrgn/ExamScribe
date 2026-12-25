@@ -394,4 +394,9 @@ Later in Phase 0, applied 20261224171840_phase0_sync_probe to examscribe-dev. te
 Phase 0 email login and synthetic write verified. One approved tester has one result. Check count in a fresh browser session without saving again.
 Phase 0 private browser read confirmed by user. Database recheck found one matching result. Next test live offline replay and retry handling.
 Phase 0 offline/recovery tests passed in Chrome and development SQL. Authenticated HTTP replay and Storage remain pending. Restart the Python probe and follow Current gate in BACKEND.md. No Phase 1 migration or app changes.
-Phase 0 retry confirmed. The cloud probe stored two unique results and cleaned up the generated image.
+Phase 0 retry confirmed. Development migration 20261224190334 and tests/phase1-foundation.sql passed. Phase 1 started. See BACKEND.md for remaining scope and Auth advisor warning.
+Phase 1 migration 20261224190703 installed on examscribe-dev. Both Phase 1 SQL suites passed. See BACKEND.md for API contract and open work. No app integration yet.
+
+### Phase 1 development foundation complete
+
+Applied 20261224191300_study_enrollment_media_and_sync to examscribe-dev. Enrolled the single confirmed tester without copying probe data. All four Phase 1 SQL suites passed, including rollback, owner isolation, archive protection and 1,172-question pagination. See BACKEND.md for cursor rules and study-images paths. No production deployment or changes under web/. Phase 2 is browser authentication and session handling. Google OAuth, password recovery, real study-images transfers and end-to-end device sync still need verification.
