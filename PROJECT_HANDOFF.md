@@ -410,3 +410,5 @@ name and selection key. Enrolled users get separate storage per project and user
 Phase 3 will address durable local operations and explicit guest migration.
 
 The development Google provider is enabled. The port 8123 redirect is allowlisted. Chrome passed the simulated cancel and retry flow. Live sign-in and recovery need separate checks.
+
+Phase 2 Google callback passed with one enrolled Google identity. Email recovery remains a pre-release live check. Proceed to Phase 3 local persistence.

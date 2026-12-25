@@ -2,7 +2,13 @@
 
 Phase 0 started December 24, 2026. Supabase was selected for development. The development probe is deployed. No production deployment has been made.
 
-## Phase 2 browser accounts under test
+## Phase 2 browser accounts
+
+Live Google sign-in passed December 24. After the owner saved the missing web client
+secret in Supabase, ExamScribe returned to Your account. An aggregate check found one
+Google identity, signed in and enrolled. A 400 missing OAuth secret error means to check
+the Google provider secret in Supabase even when the dashboard reports Enabled.
+Never save that secret in the browser app or repository.
 
 The development dashboard confirms Google and Email enabled, email confirmation on,
 and the exact port 8123 callback saved. The default site remains localhost:3000 for
@@ -28,7 +34,7 @@ The enrollment flag selects local data offline. Database policies enforce remote
    web, allow its exact HTTPS callback and serve the same public JSON beside account.html
    with keys url and key. Keep the Google secret exclusively in provider settings.
 3. Configure a Google Web client with https://epnjwcwlfgaztgnludci.supabase.co/auth/v1/callback
-   as its authorized redirect URI. Enable Google in Supabase. Live Google login, email
+   as its authorized redirect URI. Enable Google in Supabase. Live email
    confirmation and password recovery still need verification with a disposable tester.
 4. Run `node tests/phase2.cjs` with the local server and playwright-core available. It mocks
    provider responses. Run tests/browser.cjs and tests/distribution.cjs for regressions.
@@ -62,7 +68,7 @@ The study-images bucket is private, limited to 5 MiB per PNG or JPEG. Use the St
 
 Run tests/phase1-foundation.sql, tests/phase1-library.sql, tests/phase1-sync.sql and tests/phase1-pagination.sql separately on development only. Each uses fixed synthetic identities and rolls back. All four passed on the deployed database. The media suite checks the bucket configuration and exercises the deployed policy expressions on a temporary table. The live network upload test used phase0-images, not study-images. The pagination fixture verifies 1,172 unique questions, a bookmark updated between pages and a byte-limited split. All nine study tables have RLS enabled.
 
-Before release, verify Google OAuth, recovery email, real study-image uploads, device handoff, offline conflict resolution and a full independent restore. Assess per-account storage limits and cleanup before opening access beyond the initial testers.
+Before release, verify recovery email, real study-image uploads, device handoff, offline conflict resolution and a full independent restore. Assess per-account storage limits and cleanup before opening access beyond the initial testers.
 
 ## Earlier Phase 1 migrations
 
