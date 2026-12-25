@@ -179,7 +179,7 @@ nav a:hover, .studyNav { color:var(--rust); text-decoration:underline; text-unde
 nav .importPdf { margin-left:auto }
 nav .importPdf:hover { background:var(--selected) }
 .hero,.spread { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.1fr); gap:4%; align-items:center; padding-bottom:32px; border-bottom:1px solid var(--accent) }
-.hero img { width:100%; display:block }
+.hero img { width:100%; height:auto; display:block }
 .eyebrow { color:var(--rust); font-weight:700; text-transform:uppercase; letter-spacing:.14em }
 .hero h1 { font-size:clamp(2rem,4vw,3.7rem); margin:10px 0 24px; line-height:1.25 }
 #bankTitle.long { font-size:clamp(1.65rem,3vw,2.6rem); text-decoration:none }

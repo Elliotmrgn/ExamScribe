@@ -35,7 +35,8 @@
   --selected:#f9e9cf;
   --sans:"Source Sans 3","Segoe UI",system-ui,sans-serif;
   --hand:Caveat,cursive;
-  --paper:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23000' opacity='.055' filter='url(%23grain)' d='M0 0h160v160H0z'/%3E%3C/svg%3E");
+  /* Pre-rendered grain avoids a full-page SVG turbulence filter. */
+  --paper:url("art/paper.png");
   --serif:Lora,Georgia,"Times New Roman",serif;
   accent-color:var(--accent);
   caret-color:var(--accent);
