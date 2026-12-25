@@ -217,3 +217,7 @@ Keep manual cloud sync beside guest copy in App tools. Confirm the destination a
 ## Backend Phase 7
 
 Use a short sync status above the dashboard and a link to App tools. The local test names each button state, including missing sign-in, progress, retry and completion. The account email is visible before upload.
+
+## Dashboard rendering
+
+Use the baked 160px paper tile for grain. Reserve layout space for both dashboard illustrations and use the 216px reading thumbnail in the import area. Keep the large original for other views.
