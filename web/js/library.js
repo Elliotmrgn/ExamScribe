@@ -139,5 +139,8 @@ export async function syncLibrary(client) {
 
 export async function sync() {
   const client=await cloud();
-  return syncLibrary(client);
+  const books=await syncLibrary(client);
+  const {syncProgress}=await import('./progress.js');
+  const results=await syncProgress(client);
+  return {...books,results};
 }

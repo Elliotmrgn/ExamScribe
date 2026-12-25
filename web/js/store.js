@@ -19,13 +19,17 @@ const ledger = 'changes';
 const dataStores = ['banks','results','study'];
 
 // Coalesce writes by local key. Acknowledgements must match the exact operation.
-function dirty(tx, entity, id, removed=false) {
+function resultUuid(record) {
+  return /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(record?.session) ? record.session : undefined;
+}
+
+function dirty(tx, entity, id, removed=false, initialUuid) {
   if (!scope) return;
   const store=tx.objectStore(ledger);
   const read=store.get([entity,id]);
   read.onsuccess=()=>store.put({
     ...read.result, entity, id, removed, pending:1,
-    uuid:read.result?.uuid ?? crypto.randomUUID(), operation:crypto.randomUUID()
+    uuid:read.result?.uuid ?? initialUuid ?? crypto.randomUUID(), operation:crypto.randomUUID()
   });
 }
 
@@ -265,7 +269,7 @@ export async function saveStudy(study, previousSession, result = null) {
       dirty(tx,'study',study.id);
       if (result) {
         added = tx.objectStore(RESULTS_STORE).add(result);
-        added.onsuccess=()=>dirty(tx,'results',added.result);
+        added.onsuccess=()=>dirty(tx,'results',added.result,false,resultUuid(result));
       }
     };
     tx.oncomplete = () => resolve(added?.result);
@@ -345,7 +349,7 @@ async function snapshotTransaction(snapshot, name=DB_NAME, emptyOnly=false) {
               store.clear();
               for (const record of snapshot[name]) {
                 store.add(record);
-                dirty(tx,name,record.id);
+                dirty(tx,name,record.id,false,name==='results'?resultUuid(record):undefined);
               }
             };
           } else reads[name] = store.getAll();
@@ -473,5 +477,54 @@ export async function receiveBank(bank,value) {
     };
     tx.oncomplete=()=>resolve();
     tx.onabort=()=>reject(tx.error||Error('Local edits need review. Sync stopped.'));
+  });
+}
+
+// Server result IDs are UUIDs. Keep numeric IndexedDB keys for existing history links.
+export async function receiveResults(incoming) {
+  if (!scope || !incoming.length) return 0;
+  const db=await openDb();
+  const tx=edit(db,'results');
+  db.close();
+  return new Promise((resolve,reject)=>{
+    let count=0;
+    const log=tx.objectStore(ledger);
+    const keys=log.getAll(IDBKeyRange.bound(['results'],['results',[]]));
+    keys.onsuccess=()=>{
+      const known=new Set(keys.result.map(r=>r.uuid));
+      for (const {uuid,value} of incoming) {
+        if (known.has(uuid)) continue;
+        known.add(uuid);
+        const insert=tx.objectStore('results').add(value);
+        insert.onsuccess=()=>{
+          log.put({entity:'results',id:insert.result,uuid,pending:0});
+          count++;
+        };
+      }
+    };
+    tx.oncomplete=()=>resolve(count);
+    tx.onabort=()=>reject(tx.error);
+  });
+}
+
+export async function receiveStudy(id,previous,updates,remote) {
+  if (!scope) throw Error('Sign in to sync.');
+  const db=await openDb();
+  const tx=edit(db,'study','banks');
+  db.close();
+  return new Promise((resolve,reject)=>{
+    const log=tx.objectStore(ledger);
+    const key=log.get(['study',id]);
+    const bank=tx.objectStore('banks').getKey(id);
+    const study=tx.objectStore('study');
+    const read=study.get(id);
+    read.onsuccess=()=>{
+      if (!bank.result || previous?.operation!==key.result?.operation) return tx.abort();
+      study.put({id,draft:null,...read.result,...updates});
+      log.put({entity:'study',id,uuid:key.result?.uuid??crypto.randomUUID(),
+        operation:crypto.randomUUID(),remote,pending:0,removed:false});
+    };
+    tx.oncomplete=()=>resolve();
+    tx.onabort=()=>reject(tx.error||Error('Study data changed locally. Sync again.'));
   });
 }

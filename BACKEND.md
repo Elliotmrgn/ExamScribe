@@ -207,3 +207,7 @@ For the live check restart tools/serve.py and open http://127.0.0.1:8123/tests/p
 ## Phase 4 live verification
 
 The browser returned to Your account and the authenticated Phase 4 check passed. Private image and question readback matched. The test archived its synthetic bank. This does not verify two physical devices.
+
+## Backend Phase 5
+
+Manual sync now pulls completed history by result UUID and preserves local numeric keys. New quiz sessions supply stable result IDs. Existing history uses ledger UUIDs. Server results are append-only. Restoring a backup does not erase cloud history. Profile and bookmark sync compares each entry against its last acknowledged value and checks remote versions. Simultaneous edits to one profile stop sync rather than choosing a winner. The client currently scans all history in pages. The live SQL rollback suite tests/phase5.sql and Chrome's simulated two-device tests/phase4.cjs passed. Real device progress transfer is still unverified.

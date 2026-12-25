@@ -130,11 +130,11 @@ export async function cloud() {
   const s=await restore();
   if (!owner || !s?.enrolled || owner!==identity()) throw Error('Sign in again to sync.');
   const user=s.user.id;
-  async function send(path,body) {
+  async function send(path,body,method) {
     const active=await lock(()=>current());
     if (owner!==identity() || active?.user.id!==user || !active.enrolled)
       throw Error('Account changed. Sync stopped.');
-    if (path.startsWith('/rest/v1/')) return request(path,body,active.token);
+    if (path.startsWith('/rest/v1/')) return request(path,body,active.token,method);
     const headers={apikey:config.key,Authorization:'Bearer '+active.token};
     if (body) headers['Content-Type']=body.type;
     const r=await fetch(config.url+path,{method:body?'POST':'GET',headers,body,

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const base=process.env.EXAMSCRIBE_URL||'http://127.0.0.1:8123/web/';
 const project='https://epnjwcwlfgaztgnludci.supabase.co';
 const owner_id='11111111-1111-4111-8111-111111111111';
-const tables={study_banks:[],study_annotations:[],study_revisions:[]};
+const tables={study_results:[],study_bookmarks:[],study_profiles:[],study_banks:[],study_annotations:[],study_revisions:[]};
 const images=new Map();
 let lost=true;
 async function device(browser){
@@ -30,6 +30,14 @@ async function device(browser){
     if(name==='study_accounts')return reply([{owner_id}]);
     if(req.method()==='GET')return reply(tables[name].slice(Number(u.searchParams.get('offset')||0)));
     const body=req.postDataJSON();
+    if(['study_results','study_bookmarks','study_profiles'].includes(name)){
+      if(req.method()==='PATCH'){
+        const row=tables[name].find(r=>'eq.'+r.version===u.searchParams.get('version'));
+        return reply(row?[Object.assign(row,body)]:[]);
+      }
+      tables[name].push({...body,owner_id,version:1});
+      return reply([]);
+    }
     if(name==='study_banks'){
       tables.study_banks.push({...body,owner_id,version:1,archived:false});
       return reply([]);
@@ -64,6 +72,29 @@ const sync=p=>p.evaluate(async()=>(await import('./js/library.js')).sync());
     assert.equal((await sync(b)).received,1);
     const get=p=>p.evaluate(async id=>(await import('./js/store.js')).getBank(id),id);
     assert.equal((await get(b)).chapters[0].questions[0].image,(await get(a)).chapters[0].questions[0].image);
+    await a.evaluate(async id=>{
+      const s=await import('./js/store.js');
+      await s.saveStudy({id,bookmarks:['1/1'],draft:null},undefined,
+        {bankId:id,mode:'practice',date:12345,total:1,correct:1,pct:100,session:crypto.randomUUID()});
+      await s.changeProfile(id,'Quiz',{name:'Quiz',count:1,minutes:10,target:80,
+        shuffle:true,balance:true,mix:true,weighted:false,chapters:[['1',1]]});
+    },id);
+    assert.equal((await sync(a)).results.sent,1);
+    assert.equal((await sync(b)).results.received,1);
+    assert.equal((await sync(b)).results.received,0);
+    const study=p=>p.evaluate(async id=>(await import('./js/store.js')).getStudy(id),id);
+    assert.equal((await study(b)).profiles[0].name,'Quiz');
+    assert.deepEqual((await study(b)).bookmarks,['1/1']);
+    await b.evaluate(async id=>{
+      const s=await import('./js/store.js');
+      await s.changeProfile(id,'Quiz',null);
+      await s.saveStudy({id,bookmarks:[],draft:null},undefined);
+    },id);
+    await sync(b);await sync(a);
+    assert.deepEqual((await study(a)).bookmarks,[]);
+    assert.deepEqual((await study(a)).profiles,[]);
+    assert.equal(tables.study_results.length,1);
+    console.log('Result deduplication, bookmarks, profiles and deletions passed');
     const edit=(p,notes)=>p.evaluate(async({id,notes})=>{
       const s=await import('./js/store.js');
       const book=await s.getBank(id);

@@ -424,3 +424,7 @@ Phase 4 database migration applied and rollback checks passed. Chrome passed sim
 ## Library check feedback
 
 The test button shows Checking, Check passed or Retry library check. The Chrome test passed after the label change.
+
+## Backend Phase 5
+
+Completed history, profiles and bookmarks participate in Sync now. Phase 6 adds draft handoff and protects against stale sessions. No changes to login configuration.

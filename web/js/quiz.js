@@ -472,7 +472,7 @@ async function showResults(timedOut = false) {
   status.textContent = 'Saving…';
   try {
     const resultId = await persist({
-      timedOut, focus, ...(mode === 'test' ? {target,passed} : {}),
+      session, timedOut, focus, ...(mode === 'test' ? {target,passed} : {}),
       attempts,
       bankId,
       bankName: book.source.fileName || book.source.title || '',
