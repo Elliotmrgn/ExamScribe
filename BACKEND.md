@@ -215,3 +215,7 @@ Manual sync now pulls completed history by result UUID and preserves local numer
 ## Backend Phase 6
 
 Manual sync compares the saved draft with the local and remote copies before applying changes. Identical edits converge. Independent edits to the same quiz stop sync. Moving an answer or bookmark across devices invalidates stale open quiz tabs. Each draft retains its absolute deadline, session UUID, flags, answers, question revisions and choice order. Completed results sync first. If a network interruption leaves a completed session in the draft table, a retry clears it. The result and remote draft writes are separate requests. Verify on physical devices before release. Chrome handoff simulation in tests/phase4.cjs and the hosted rollback suite tests/phase6.sql passed.
+
+## Backend Phase 7
+
+Signed-in dashboard status reports pending local records, offline state and the last successful manual sync on this device. No automatic uploads. Chrome verified reconnect, sync, results and timestamp display, account flows, study regressions and offline launch.

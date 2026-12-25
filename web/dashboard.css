@@ -350,3 +350,15 @@ main:has(#welcome:not([hidden])) .workspace { display:block; max-width:660px; ma
   }
   #settings :is(input,select,summary,button) { scroll-margin-bottom:140px }
 }
+
+#syncSummary {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  gap:6px 16px; margin:-10px 0 22px; padding-bottom:10px;
+  color:var(--accent); border-bottom:1px solid var(--border); font-size:.98rem;
+}
+#syncSummary[hidden] { display:none }
+#syncSummary a { font-weight:600; color:inherit }
+#guestCopy { scroll-margin-top:24px; max-width:64ch; overflow-wrap:anywhere }
+#guestCopy button:disabled { cursor:default; opacity:.75 }
+#guestCopy p { margin:8px 0 14px }
+#guestCopy h3 { margin-top:20px }

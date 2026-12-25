@@ -25,10 +25,11 @@ function resultUuid(record) {
 
 function dirty(tx, entity, id, removed=false, initialUuid) {
   if (!scope) return;
+  tx.addEventListener('complete',()=>window.dispatchEvent(new Event('studychange')),{once:true});
   const store=tx.objectStore(ledger);
   const read=store.get([entity,id]);
   read.onsuccess=()=>store.put({
-    ...read.result, entity, id, removed, pending:1,
+    ...read.result, entity, id, removed, pending:removed && entity==='study'?0:1,
     uuid:read.result?.uuid ?? initialUuid ?? crypto.randomUUID(), operation:crypto.randomUUID()
   });
 }
@@ -526,5 +527,16 @@ export async function receiveStudy(id,previous,updates,remote) {
     };
     tx.oncomplete=()=>resolve();
     tx.onabort=()=>reject(tx.error||Error('Study data changed locally. Sync again.'));
+  });
+}
+
+export async function pendingCount() {
+  if (!scope) return 0;
+  const db=await openDb();
+  const req=db.transaction(ledger).objectStore(ledger).index('pending').count(1);
+  db.close();
+  return new Promise((resolve,reject)=>{
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(req.error);
   });
 }

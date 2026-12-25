@@ -213,3 +213,7 @@ Show where data is stored so an empty account library does not imply lost guest 
 ## Backend Phase 4 development checkpoint
 
 Keep manual cloud sync beside guest copy in App tools. Confirm the destination and archive behavior before transfer. Report counts and failures in a live status region. Keep guest study independent of the network.
+
+## Backend Phase 7
+
+Use a short sync status above the dashboard and a link to App tools. The local test names each button state, including missing sign-in, progress, retry and completion. The account email is visible before upload.

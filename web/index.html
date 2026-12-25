@@ -23,6 +23,10 @@
   <a href="#appTools" aria-label="App tools" title="App tools"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 7h5m4 0h11M2 17h11m4 0h5"/><circle cx="9" cy="7" r="2.5"/><circle cx="15" cy="17" r="2.5"/></svg></a>
 </nav></header>
 <main>
+  <div id="syncSummary" hidden>
+    <span id="syncLabel" role="status"></span>
+    <a href="#guestCopy">Sync options</a>
+  </div>
   <section class="hero">
     <div id="welcome" hidden>
       <span class="eyebrow">Welcome to ExamScribe</span>
@@ -233,6 +237,7 @@
     <h2>App tools</h2>
     <div id="guestCopy" hidden>
       <h3>Private cloud library</h3>
+      <p id="syncOwner"></p>
       <p>Sync books, exhibits, history, bookmarks and exam profiles. Sync before switching devices to resume an unfinished quiz. Timers keep running. Only upload material you have permission to store.</p>
       <button class="btn" id="syncLibrary">Sync now</button>
       <p id="syncStatus" role="status"></p>

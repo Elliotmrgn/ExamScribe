@@ -13,7 +13,7 @@ button:disabled{opacity:.6}output{display:block;margin:20px 0}a{color:inherit}
 <p>Test your private development account with one sample question and a tiny PNG.
 This check skips your local books and results. It archives the sample after reading it back.
 The archived sample and image stay in the development project.</p>
-<button disabled>Run library check</button>
+<button disabled>Sign in to run the check</button>
 <output role="status"></output>
 <a href="/web/account.html">Open account</a>
 <script type="module">
@@ -23,7 +23,7 @@ const button=document.querySelector('button');
 const out=document.querySelector('output');
 const project='https://epnjwcwlfgaztgnludci.supabase.co';
 if (!identity().startsWith(project+':')) out.textContent='Sign in to the development account first, then return here.';
-else button.disabled=false;
+else {button.disabled=false;button.textContent='Run library check';}
 button.onclick=async()=>{
   button.disabled=true;
   button.textContent='Checking...';

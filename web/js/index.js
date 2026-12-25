@@ -5,7 +5,7 @@ import { initProfiles, showWeights, previewWeights, testReady, testChapters } fr
 import { bankItems, collectionNames } from './questions.js';
 import { renderDashboard } from './dashboard.js';
 import { quizItems, isGradable, quizSummary } from './grading.js';
-import { copyGuest, currentBankKey, saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
+import { pendingCount, copyGuest, currentBankKey, saveCover, getStudy, exportAll, restoreAll, listBanks, saveBank, deleteBank, exportBankJson, importBankJson, listResults } from './store.js';
 
 import { identity, session } from './auth.js';
 function accountLabel() {
@@ -500,17 +500,48 @@ const restoreFile = document.getElementById('restoreFile');
 const backupStatus = document.getElementById('backupStatus');
 if (identity()) {
   $('guestCopy').hidden=false;
+  $('syncSummary').hidden=false;
+  $('syncOwner').textContent='Signed in as '+session().user.email;
+  const stamp=currentBankKey+':lastSync';
+  let syncing=false, queued=false, failed=false;
+  async function showSync() {
+    if (queued) return;
+    queued=true;
+    try {
+      const n=await pendingCount();
+      const last=Number(localStorage.getItem(stamp));
+      const state=!navigator.onLine?'Offline':syncing?'Syncing...':failed?'Sync stopped':
+        last?'Last synced '+new Date(last).toLocaleString():'No sync yet';
+      $('syncLabel').textContent=state+(n?' · '+n+' pending '+(n===1?'change':'changes'):'');
+      $('syncLibrary').disabled=syncing||!navigator.onLine;
+      $('syncLibrary').textContent=syncing?'Syncing...':!navigator.onLine?'Reconnect to sync':failed?'Retry sync':'Sync now';
+    } catch { $('syncLabel').textContent='Could not check local changes.'; }
+    finally { queued=false; }
+  }
+  for (const event of ['online','offline','focus','studychange','storage']) window.addEventListener(event,showSync);
+  showSync();
   $('syncLibrary').onclick=async()=>{
     if (!confirm('Sync books, edits, results, bookmarks, profiles and unfinished quizzes with '+session().user.email+'? Removed books will be archived across devices.')) return;
+    syncing=true;
     $('syncLibrary').disabled=true;
+    $('copyGuest').disabled=true;
+    showSync();
     $('syncStatus').textContent='Syncing books...';
     try {
       const {sync}=await import('./library.js');
       const {sent,received,results}=await sync();
       await refreshBanks();
+      failed=false;
+      localStorage.setItem(stamp,String(Date.now()));
       $('syncStatus').textContent=`Books uploaded: ${sent}. Books received: ${received}. Results uploaded: ${results.sent}. Results received: ${results.received}.`;
-    } catch(e) { $('syncStatus').textContent='Sync stopped. '+e.message; }
-    finally { $('syncLibrary').disabled=false; }
+    } catch(e) {
+      failed=true;
+      $('syncStatus').textContent='Sync stopped. '+e.message+' Local changes are retained.';
+    } finally {
+      syncing=false;
+      $('copyGuest').disabled=false;
+      showSync();
+    }
   };
   $('copyGuest').onclick=async()=>{
     $('copyGuest').disabled=true;
