@@ -156,7 +156,7 @@ function persist(result = null) {
     })),
   }};
   pending = pending.catch(() => {}).then(async () => {
-    const id = await saveStudy(state, previous, result);
+    const id = await saveStudy(state, previous, result, study.syncRevision);
     previous = session;
     $('draftError').textContent = '';
     return id;

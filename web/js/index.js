@@ -501,7 +501,7 @@ const backupStatus = document.getElementById('backupStatus');
 if (identity()) {
   $('guestCopy').hidden=false;
   $('syncLibrary').onclick=async()=>{
-    if (!confirm('Sync books, edits, results, bookmarks and profiles with '+session().user.email+'? Removed books will be archived across devices.')) return;
+    if (!confirm('Sync books, edits, results, bookmarks, profiles and unfinished quizzes with '+session().user.email+'? Removed books will be archived across devices.')) return;
     $('syncLibrary').disabled=true;
     $('syncStatus').textContent='Syncing books...';
     try {

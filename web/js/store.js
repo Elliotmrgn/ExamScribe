@@ -252,7 +252,7 @@ export async function changeProfile(id,name,profile) {
 }
 
 // Commit the result and remove its draft together. Reject stale quiz tabs.
-export async function saveStudy(study, previousSession, result = null) {
+export async function saveStudy(study, previousSession, result = null, expectedRevision) {
   const db = await openDb();
   const tx = edit(db,'study',RESULTS_STORE);
   db.close();
@@ -261,7 +261,7 @@ export async function saveStudy(study, previousSession, result = null) {
     const req = store.get(study.id);
     let added;
     req.onsuccess = () => {
-      if (req.result?.draft?.session !== previousSession) {
+      if (req.result?.draft?.session !== previousSession || req.result?.syncRevision!==expectedRevision) {
         tx.abort();
         return;
       }

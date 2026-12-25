@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const base=process.env.EXAMSCRIBE_URL||'http://127.0.0.1:8123/web/';
 const project='https://epnjwcwlfgaztgnludci.supabase.co';
 const owner_id='11111111-1111-4111-8111-111111111111';
-const tables={study_results:[],study_bookmarks:[],study_profiles:[],study_banks:[],study_annotations:[],study_revisions:[]};
+const tables={study_drafts:[],study_results:[],study_bookmarks:[],study_profiles:[],study_banks:[],study_annotations:[],study_revisions:[]};
 const images=new Map();
 let lost=true;
 async function device(browser){
@@ -30,7 +30,7 @@ async function device(browser){
     if(name==='study_accounts')return reply([{owner_id}]);
     if(req.method()==='GET')return reply(tables[name].slice(Number(u.searchParams.get('offset')||0)));
     const body=req.postDataJSON();
-    if(['study_results','study_bookmarks','study_profiles'].includes(name)){
+    if(['study_drafts','study_results','study_bookmarks','study_profiles'].includes(name)){
       if(req.method()==='PATCH'){
         const row=tables[name].find(r=>'eq.'+r.version===u.searchParams.get('version'));
         return reply(row?[Object.assign(row,body)]:[]);
@@ -88,13 +88,33 @@ const sync=p=>p.evaluate(async()=>(await import('./js/library.js')).sync());
     await b.evaluate(async id=>{
       const s=await import('./js/store.js');
       await s.changeProfile(id,'Quiz',null);
-      await s.saveStudy({id,bookmarks:[],draft:null},undefined);
+      await s.saveStudy({id,bookmarks:[],draft:null},undefined,null,(await s.getStudy(id)).syncRevision);
     },id);
     await sync(b);await sync(a);
     assert.deepEqual((await study(a)).bookmarks,[]);
     assert.deepEqual((await study(a)).profiles,[]);
     assert.equal(tables.study_results.length,1);
     console.log('Result deduplication, bookmarks, profiles and deletions passed');
+    const session=await a.evaluate(async id=>{
+      const s=await import('./js/store.js');
+      const draft={session:crypto.randomUUID(),mode:'test',index:0,deadline:Date.now()+600000,
+        settings:new URLSearchParams({bank:id,mode:'test'}).toString(),
+        items:[{id:'1/1',revision:0,answers:['A'],order:['B','A'],flag:true,revealed:false}]};
+      await s.saveStudy({id,bookmarks:[],draft},undefined,null,(await s.getStudy(id)).syncRevision);
+      return draft;
+    },id);
+    await sync(a);await sync(b);
+    assert.deepEqual((await study(b)).draft,session);
+    await b.evaluate(async id=>{
+      const s=await import('./js/store.js');
+      const old=await s.getStudy(id);
+      await s.saveStudy({id,bookmarks:[],draft:null},old.draft.session,
+        {bankId:id,mode:'test',date:123456,total:1,correct:1,pct:100,session:old.draft.session},old.syncRevision);
+    },id);
+    await sync(b);await sync(a);
+    assert.equal((await study(a)).draft,null);
+    assert.equal(tables.study_results.length,2);
+    console.log('Timed draft handoff, flag, choice order, answers and completion passed');
     const edit=(p,notes)=>p.evaluate(async({id,notes})=>{
       const s=await import('./js/store.js');
       const book=await s.getBank(id);

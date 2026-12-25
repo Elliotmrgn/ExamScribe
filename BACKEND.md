@@ -211,3 +211,7 @@ The browser returned to Your account and the authenticated Phase 4 check passed.
 ## Backend Phase 5
 
 Manual sync now pulls completed history by result UUID and preserves local numeric keys. New quiz sessions supply stable result IDs. Existing history uses ledger UUIDs. Server results are append-only. Restoring a backup does not erase cloud history. Profile and bookmark sync compares each entry against its last acknowledged value and checks remote versions. Simultaneous edits to one profile stop sync rather than choosing a winner. The client currently scans all history in pages. The live SQL rollback suite tests/phase5.sql and Chrome's simulated two-device tests/phase4.cjs passed. Real device progress transfer is still unverified.
+
+## Backend Phase 6
+
+Manual sync compares the saved draft with the local and remote copies before applying changes. Identical edits converge. Independent edits to the same quiz stop sync. Moving an answer or bookmark across devices invalidates stale open quiz tabs. Each draft retains its absolute deadline, session UUID, flags, answers, question revisions and choice order. Completed results sync first. If a network interruption leaves a completed session in the draft table, a retry clears it. The result and remote draft writes are separate requests. Verify on physical devices before release. Chrome handoff simulation in tests/phase4.cjs and the hosted rollback suite tests/phase6.sql passed.

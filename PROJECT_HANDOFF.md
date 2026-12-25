@@ -428,3 +428,7 @@ The test button shows Checking, Check passed or Retry library check. The Chrome 
 ## Backend Phase 5
 
 Completed history, profiles and bookmarks participate in Sync now. Phase 6 adds draft handoff and protects against stale sessions. No changes to login configuration.
+
+## Backend Phase 6
+
+Phase 6 manual resume passed Chrome simulation and hosted draft version checks. Browser and offline distribution tests passed. Do not promise background sync or automatic conflict resolution.
